@@ -5,7 +5,7 @@
 - A clipboard action calls `navigator.clipboard.readText()` in the target tab. The service worker sends the text to the focused field using the browser's debugger interface. The destination website can process that text just as it can process manually typed text. Check the page and the focused field before use.
 - The popup stores named snippets in `chrome.storage.sync` alongside preferences and tutorial state. The browser may synchronize them with other devices. The selected popup tab is kept in `chrome.storage.local`. ForcePaste does not maintain a clipboard history.
 - The in-page quick menu requests snippets from the service worker, caches them in memory and displays names in the page DOM. The page may see these names. Delete snippets from the popup and refresh open tabs to clear their in-memory copies.
-- The popup requests Inter and Material Icons from Google Fonts. Opening the optional support link takes you to Buy Me a Coffee. The extension has no ForcePaste backend or analytics endpoint.
+- The popup requests Inter and Material Icons from Google Fonts. The extension has no ForcePaste backend or analytics endpoint.
 
 ## Manifest V3 permissions in v2.0.0
 
