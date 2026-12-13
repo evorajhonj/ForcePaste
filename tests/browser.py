@@ -71,12 +71,16 @@ def smoke_test(context, screenshots):
     popup.locator("#modal-confirm").click()
     expect(popup.locator(".list-item")).to_have_count(0)
 
-    # A rejected write must leave the unsaved draft available to correct.
+    # A large snippet must span multiple keys without losing any text.
     popup.locator("#snippet-name").fill("Oversize")
     popup.locator("#new-snippet").fill("x" * 9000)
     popup.locator("#add-snippet").click()
-    expect(popup.get_by_role("status")).to_contain_text("Not saved")
+    expect(popup.locator(".list-item-title")).to_have_text("Oversize")
+    popup.reload()
+    popup.locator('[data-action="edit"]').click()
     expect(popup.locator("#new-snippet")).to_have_value("x" * 9000)
+    popup.locator('[data-action="delete"]').click()
+    popup.locator("#modal-confirm").click()
     expect(popup.locator(".list-item")).to_have_count(0)
 
     # Code fragments and labels are data, not markup.
@@ -112,9 +116,9 @@ def smoke_test(context, screenshots):
 
     # Ordinary typing must preserve multi-codepoint graphemes.
     worker.evaluate("""async () => {
-        await chrome.storage.sync.set({snippets: [{name: 'Test', content: '👩‍💻é'}]});
+        const { snippets } = await Library.request({op:'save', item:{name: 'Test', content: '👩‍💻é'}});
         const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-        await chrome.tabs.sendMessage(tab.id, {action:'type', index:0});
+        await chrome.tabs.sendMessage(tab.id, {action:'type', id:snippets.at(-1).id});
     }""")
     expect(page.locator("textarea")).to_have_value("<div>OK</div>👩‍💻é")
     expect(page.locator("#forcepaste-status")).to_have_count(0)

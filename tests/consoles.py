@@ -55,9 +55,9 @@ def check(context):
     def send(selector, text, action="paste"):
         frame.locator(selector).focus()
         worker.evaluate("""async ([action, content]) => {
-            await chrome.storage.sync.set({snippets: [{ name: 'Example', content }]});
+            const { snippets } = await Library.request({op:'save', item:{ name: 'Example', content }});
             const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-            await chrome.tabs.sendMessage(tab.id, {action, index:0});
+            await chrome.tabs.sendMessage(tab.id, {action, id:snippets.at(-1).id});
         }""", [action, text])
         expect(frame.locator("#forcepaste-status")).to_have_count(1)
 

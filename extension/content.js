@@ -5,6 +5,12 @@
   let toast;
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+  async function library() {
+    const response = await chrome.runtime.sendMessage({ channel: 'library', op: 'list' });
+    if (!response?.snippets) throw new Error('Unable to load snippets.');
+    return response.snippets;
+  }
+
   function focused() {
     let element = document.activeElement;
     while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
@@ -105,7 +111,7 @@
     }
     async function list(action) {
       try {
-        const { snippets } = await chrome.storage.sync.get({ snippets: [] });
+        const snippets = await library();
         const rows = snippets.filter(s => typeof s?.content === 'string' && s.content)
           .map(s => [s.name, () => choose(action, s.content)]);
         render(rows.length ? 'Choose a snippet' : 'No saved snippets', [...rows, ['← Back', home]], 'snippets');
@@ -155,7 +161,7 @@
     return { ready: wait(), write: wait, close };
   }
 
-  async function run(action, snippet, index) {
+  async function run(action, snippet, id) {
     if (action === 'stop') return stop();
     if (job) return notify('Already typing. Press Esc to stop.');
     const target = focused();
@@ -173,9 +179,8 @@
       focused() === target && document.hasFocus() && !document.hidden;
     try {
       let text = snippet;
-      if (index != null) {
-        const { snippets } = await chrome.storage.sync.get('snippets');
-        text = snippets?.[index]?.content;
+      if (id != null) {
+        text = (await library()).find(item => item.id === id)?.content;
         if (!text) throw new Error('Snippet not found. Reopen the menu.');
       } else if (text == null) {
         try {
@@ -229,7 +234,7 @@
     if (!document.hasFocus() || focused()?.matches('iframe,frame')) return;
     if (!['type', 'paste', 'stop'].includes(message.action)) return;
     closeMenu();
-    run(message.action, null, message.index);
+    run(message.action, null, message.id);
   });
   window.addEventListener('keydown', e => {
     if (!e.isTrusted || e.isComposing) return;

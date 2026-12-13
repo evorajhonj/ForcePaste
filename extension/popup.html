@@ -61,7 +61,8 @@
       </form>
       <div class="row library"><h2>Saved <span id="count"></span></h2><button id="delete-all-snippets" class="danger" hidden>Clear all</button></div>
       <ul id="snippet-list" class="card"></ul>
-      <p>Snippets may sync across devices. Avoid sensitive text.</p>
+      <label class="sync-option"><span>Browser sync</span><input type="checkbox" id="browser-sync"></label>
+      <p id="sync-state">Loading snippets…</p>
     </section>
     <section id="shortcuts" hidden>
       <div class="card keys">
@@ -86,7 +87,7 @@
       <li>Use the arrow keys and Enter to choose an action. Press <b>Esc</b> to cancel.</li>
     </ol>
     <p>For reusable text, open Snippets and save a short name and the text. Use the quick menu to insert it.</p>
-    <div class="row"><button id="reset-app" class="danger">Reset app</button><button class="primary" id="close-help-menu">Got it</button></div>
+    <div class="row"><button id="reset-app" class="danger">Reset preferences</button><button class="primary" id="close-help-menu">Got it</button></div>
   </dialog>
   <dialog id="confirmation-modal" aria-labelledby="modal-title">
     <h2 id="modal-title"></h2>

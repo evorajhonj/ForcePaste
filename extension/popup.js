@@ -154,43 +154,58 @@ function endEdit() {
 }
 
 let saving = false;
-async function storeSnippets(next, message) {
+async function library(request) {
+  const result = await chrome.runtime.sendMessage({ channel: 'library', ...request });
+  if (!result || result.error) throw new Error(result?.error || 'Storage unavailable');
+  return result;
+}
+
+function displayLibrary(result) {
+  renderSnippets(result.snippets);
+  $('browser-sync').checked = result.enabled;
+  $('sync-state').textContent = result.pending ? 'Local copy saved · sync pending' :
+    result.enabled ? 'Uses your browser’s sync settings' : 'New changes stay on this device';
+}
+
+async function storeSnippets(request, message) {
   if (saving) return;
   saving = true;
   $('add-snippet').disabled = true;
+  $('browser-sync').disabled = true;
   try {
-    const current = await sync.get({ snippets: [] });
-    const changed = current.snippets.length !== snippets.length || snippets.some((item, i) =>
-      item.name !== current.snippets[i].name || item.content !== current.snippets[i].content);
-    if (changed) {
-      renderSnippets(current.snippets);
-      editing = null;
-      $('cancel-edit').hidden = true;
-      $('add-snippet').textContent = '+ Add snippet';
-      notify('Snippets changed elsewhere. Review before saving.');
-      return;
-    }
-    await sync.set({ snippets: next });
-    renderSnippets(next);
-    endEdit();
-    notify(message);
+    const result = await library(request);
+    displayLibrary(result);
+    if (request.op === 'save' || (request.op === 'delete' && request.ids.includes(editing))) endEdit();
+    notify(result.notice || (result.pending ? 'Saved locally. Browser sync pending.' : message));
   } catch {
-    notify('Not saved. Check browser sync storage or shorten the snippet.');
+    if (request.op === 'toggle') $('browser-sync').checked = !request.enabled;
+    notify('Not saved. Check storage space and retry.');
   } finally {
     saving = false;
     $('add-snippet').disabled = false;
+    $('browser-sync').disabled = false;
   }
 }
 
 async function init() {
-  const [data, state] = await Promise.all([
-    sync.get({ ...defaults, theme: 'light', snippets: [] }),
+  const [data, state, initial] = await Promise.all([
+    sync.get({ ...defaults, theme: 'light' }),
     local.get({ activeTab: 'settings' }),
+    library({ op: 'list' }),
   ]);
   setTheme(data.theme);
   selectTab(state.activeTab);
   displaySettings(normalize(data));
-  renderSnippets(data.snippets);
+  displayLibrary(initial);
+  $('browser-sync').onchange = e => {
+    const enabled = e.target.checked;
+    storeSnippets({ op: 'toggle', enabled }, enabled ? 'Browser sync enabled' : 'Browser sync paused');
+  };
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.fpLibrary && !saving) {
+      library({ op: 'list' }).then(displayLibrary).catch(() => notify('Reopen to refresh snippets.'));
+    }
+  });
 
   for (const tab of tabs) tab.onclick = () => {
     selectTab(tab.dataset.tab);
@@ -222,9 +237,7 @@ async function init() {
     e.preventDefault();
     const snippet = { name: $('snippet-name').value.trim(), content: $('new-snippet').value };
     if (!snippet.name || !snippet.content.trim()) return notify('Enter a name and text.');
-    const next = snippets.slice();
-    next[editing ?? next.length] = snippet;
-    storeSnippets(next, editing == null ? 'Snippet saved' : 'Snippet updated');
+    storeSnippets({ op: 'save', item: snippet, id: editing }, editing == null ? 'Snippet saved' : 'Snippet updated');
   };
   $('cancel-edit').onclick = endEdit;
   $('snippet-list').onclick = async e => {
@@ -233,7 +246,7 @@ async function init() {
     const index = Number(button.dataset.index);
     const item = snippets[index];
     if (button.dataset.action === 'edit') {
-      editing = index;
+      editing = item.id;
       $('snippet-name').value = item.name;
       $('new-snippet').value = item.content;
       $('add-snippet').textContent = 'Save changes';
@@ -241,12 +254,13 @@ async function init() {
       $('snippet-name').focus();
       notify('Editing snippet: ' + item.name);
     } else if (await confirmChange('Delete snippet?', 'This removes the saved text from browser storage.', 'Delete')) {
-      storeSnippets(snippets.filter((_, i) => index !== i), 'Snippet deleted');
+      storeSnippets({ op: 'delete', ids: [item.id] }, 'Snippet deleted');
     }
   };
   $('delete-all-snippets').onclick = async () => {
-    if (await confirmChange('Clear all snippets?', 'This cannot be undone.', 'Clear all')) {
-      storeSnippets([], 'All snippets cleared');
+    const ids = snippets.map(item => item.id);
+    if (await confirmChange('Clear all snippets?', 'This removes all listed snippets. Export a backup first.', 'Clear all')) {
+      storeSnippets({ op: 'delete', ids }, 'All snippets cleared');
     }
   };
 
@@ -254,11 +268,11 @@ async function init() {
   $('close-help-menu').onclick = () => $('help-menu').close();
   $('reset-app').onclick = async () => {
     $('help-menu').close();
-    if (!await confirmChange('Reset ForcePaste?', 'All snippets and preferences will be deleted.', 'Reset')) return;
+    if (!await confirmChange('Reset preferences?', 'Your snippets and backups will not be changed.', 'Reset')) return;
     clearTimeout(saveTimer);
     pendingSettings = null;
     try {
-      await Promise.all([sync.clear(), local.remove('activeTab')]);
+      await Promise.all([sync.remove([...Object.keys(defaults), 'theme']), local.remove('activeTab')]);
       location.reload();
     } catch {
       notify('Reset failed. Reopen ForcePaste to check your settings.');

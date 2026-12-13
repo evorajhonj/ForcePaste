@@ -1,3 +1,13 @@
+importScripts('library.js');
+
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message?.channel !== 'library') return;
+  const trusted = sender.url?.startsWith(chrome.runtime.getURL(''));
+  if (!trusted && message.op !== 'list') return;
+  Library.request(message).then(reply, error => reply({ error: error.message }));
+  return true;
+});
+
 // Route browser commands to the focused frame. Never broadcast clipboard text.
 async function deliver(tabId, message, frameId) {
   if (tabId == null) return;
@@ -21,7 +31,7 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
 let menuUpdate = Promise.resolve();
 function refreshMenu() {
   menuUpdate = menuUpdate.then(async () => {
-    const { snippets } = await chrome.storage.sync.get({ snippets: [] });
+    const { snippets } = await Library.request();
     await chrome.contextMenus.removeAll();
     const add = (id, title, parentId) => chrome.contextMenus.create({
       id, title, parentId, contexts: ['editable'],
@@ -33,8 +43,8 @@ function refreshMenu() {
     for (const [action, label] of [['paste', 'Paste from Snippets'], ['type', 'Type Snippet']]) {
       const parent = action + '-list';
       add(parent, label);
-      snippets.forEach((snippet, index) => {
-        if (typeof snippet?.name === 'string') add(action + ':' + index, snippet.name.slice(0, 48), parent);
+      snippets.forEach(snippet => {
+        if (typeof snippet?.name === 'string') add(action + ':' + snippet.id, snippet.name.slice(0, 48), parent);
       });
     }
   }).catch(() => console.warn('ForcePaste could not refresh the context menu.'));
@@ -42,11 +52,14 @@ function refreshMenu() {
 chrome.runtime.onInstalled.addListener(refreshMenu);
 chrome.runtime.onStartup.addListener(refreshMenu);
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'sync' && changes.snippets) refreshMenu();
+  if (area === 'local' && changes.fpLibrary) refreshMenu();
+  if (area === 'sync' && Object.keys(changes).some(key => key === 'snippets' || key.startsWith('fp3:'))) {
+    Library.request().catch(() => console.warn('Snippet sync will retry on next access.'));
+  }
 });
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  const [action, index] = String(info.menuItemId).split(':');
-  deliver(tab?.id, { action, index: index == null ? null : Number(index) }, info.frameId ?? 0);
+  const [action, id] = String(info.menuItemId).split(':');
+  deliver(tab?.id, { action, id }, info.frameId ?? 0);
 });
 
 // Regular fields use the browser text API. One port owns the attachment until
