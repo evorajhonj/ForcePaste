@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ForcePaste</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="light">
+    <div class="app">
+        <!-- Header Section -->
+        <header class="header">
+            <span class="app-title">ForcePaste</span>
+            <div class="header-actions">
+                <button id="help-btn" class="header-btn" title="Help">
+                    <span class="material-icons">help_outline</span>
+                </button>
+                <button id="themeSwitch" class="header-btn" title="Toggle theme">
+                    <span class="material-icons">dark_mode</span>
+                </button>
+                <button id="reset" class="header-btn" title="Reset to Defaults">
+                    <span class="material-icons">refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Speed Display -->
+        <div class="speed-display">
+            <span class="speed-value" id="speed-display">70</span>
+            <span class="speed-unit">WPM</span>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="tab-bar">
+            <button class="tab active" data-tab="settings">Settings</button>
+            <button class="tab" data-tab="snippets">Snippets</button>
+            <button class="tab" data-tab="shortcuts">Shortcuts</button>
+        </nav>
+
+        <!-- Content Area -->
+        <main class="content">
+            <!-- Settings Panel -->
+            <section class="panel active" id="panel-settings">
+                <div class="setting-item">
+                    <div class="setting-row">
+                        <span class="setting-label">Typing Speed</span>
+                        <span class="setting-value-text"><span id="typing-speed-label">70</span> WPM</span>
+                    </div>
+                    <input type="range" id="typing-speed" class="slider" min="20" max="200" value="70">
+                </div>
+
+                <div class="setting-item">
+                    <div class="setting-row">
+                        <span class="setting-label">Min Delay</span>
+                        <span class="setting-value-text"><span id="min-delay-label">30</span> ms</span>
+                    </div>
+                    <input type="range" id="min-delay" class="slider" min="10" max="200" value="30">
+                </div>
+
+                <div class="setting-item">
+                    <div class="setting-row">
+                        <span class="setting-label">Max Delay</span>
+                        <span class="setting-value-text"><span id="max-delay-label">300</span> ms</span>
+                    </div>
+                    <input type="range" id="max-delay" class="slider" min="50" max="500" value="300">
+                </div>
+            </section>
+
+            <!-- Snippets Panel -->
+            <section class="panel" id="panel-snippets">
+                <div class="snippet-form">
+                    <input type="text" id="snippet-name" class="input" placeholder="Snippet name...">
+                    <textarea id="new-snippet" class="input textarea" placeholder="Content..." rows="2"></textarea>
+                    <button id="add-snippet" class="btn-add">
+                        <span class="material-icons">add</span>
+                        Add Snippet
+                    </button>
+                </div>
+
+                <div class="section-header">
+                    <span class="section-title">Saved</span>
+                    <button id="delete-all-snippets" class="btn-link danger" style="display: none;">
+                        <span class="material-icons">delete_sweep</span>
+                    </button>
+                </div>
+
+                <ul id="snippet-list" class="item-list">
+                    <li class="empty-state">
+                        <span class="material-icons">folder_open</span>
+                        <span>No snippets saved</span>
+                    </li>
+                </ul>
+            </section>
+
+            <!-- Shortcuts Panel -->
+            <section class="panel" id="panel-shortcuts">
+                <div class="section-header">
+                    <span class="section-title">Keyboard Shortcuts</span>
+                </div>
+
+                <div class="shortcut-item">
+                    <span class="shortcut-name">Quick Menu</span>
+                    <div class="shortcut-keys">
+                        <kbd>Alt</kbd><span>+</span><kbd>P</kbd>
+                    </div>
+                </div>
+
+                <div class="shortcut-item">
+                    <span class="shortcut-name">Start Typing</span>
+                    <div class="shortcut-keys">
+                        <kbd>Alt</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd>S</kbd>
+                    </div>
+                </div>
+
+                <div class="tip-box">
+                    <span class="material-icons">lightbulb</span>
+                    <p>Press <strong>Alt+P</strong> on any page to open the quick action menu.</p>
+                </div>
+
+                <a href="https://buymeacoffee.com/evorajhonj" target="_blank" class="donation-link">
+                    <span class="material-icons">favorite</span>
+                    <span>Support Development</span>
+                </a>
+            </section>
+        </main>
+
+        <!-- Modals -->
+        <div id="confirmation-modal" class="modal-overlay">
+            <div class="modal">
+                <h3 id="modal-title">Confirm</h3>
+                <p id="modal-message">Are you sure?</p>
+                <div class="modal-actions">
+                    <button id="modal-cancel" class="modal-btn">Cancel</button>
+                    <button id="modal-confirm" class="modal-btn danger">Delete</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="help-menu" class="modal-overlay">
+            <div class="modal">
+                <div class="modal-header">
+                    <h3>Help</h3>
+                    <button id="close-help-menu" class="close-btn">
+                        <span class="material-icons">close</span>
+                    </button>
+                </div>
+                <div class="menu-items">
+                    <button id="start-tutorial" class="menu-item">
+                        <span class="material-icons">school</span>
+                        <span>Tutorial</span>
+                    </button>
+                    <button id="reset-app" class="menu-item danger">
+                        <span class="material-icons">restart_alt</span>
+                        <span>Reset App</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="popup.js"></script>
+    <script src="tutorial.js"></script>
+</body>
+</html>

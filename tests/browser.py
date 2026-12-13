@@ -1,0 +1,85 @@
+"""Exercise the unpacked popup and quick menu with a disposable Chromium profile."""
+
+import argparse
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+EXTENSION = ROOT / "extension"
+
+
+def smoke_test(context, screenshots):
+    worker = next(iter(context.service_workers), None) or context.wait_for_event("serviceworker")
+    worker.evaluate("chrome.storage.sync.set({ tutorialComplete: true, firstLaunch: false })")
+    popup = context.new_page()
+    popup.set_default_timeout(8000)
+    popup.goto(worker.url.rsplit("/", 1)[0] + "/popup.html")
+    expect(popup.locator("#speed-display")).to_have_text("70")
+
+    def capture(name):
+        if screenshots:
+            popup.evaluate("document.fonts.ready")
+            popup.locator("body").screenshot(
+                path=ROOT / "docs" / f"{name}.png", animations="disabled"
+            )
+
+    capture("settings")
+    # Reload only after the debounced save completes.
+    popup.evaluate("""() => {
+        chrome.storage.onChanged.addListener((changes, area) => {
+            if (area === 'sync' && changes.typingSpeed?.newValue === 71) window.saved = true;
+        });
+    }""")
+    popup.locator("#typing-speed").press("ArrowRight")
+    expect(popup.locator("#speed-display")).to_have_text("71")
+    popup.wait_for_function("() => window.saved === true")
+    popup.reload()
+    expect(popup.locator("#speed-display")).to_have_text("71")
+    popup.locator("#themeSwitch").click()
+    expect(popup.locator("body")).to_have_attribute("data-theme", "dark")
+    popup.locator('[data-tab="snippets"]').click()
+    popup.locator("#snippet-name").fill("Code review")
+    popup.locator("#new-snippet").fill("Thanks for the patch!")
+    popup.locator("#add-snippet").click()
+    expect(popup.locator(".list-item-title")).to_have_text("Code review")
+    expect(popup.locator(".notification")).to_have_count(0)
+    capture("snippets")
+    popup.locator('[data-action="edit"]').click()
+    popup.locator("#new-snippet").fill("Ready for review.")
+    popup.locator("#add-snippet").click()
+    expect(popup.locator(".list-item-subtitle")).to_have_text("Ready for review.")
+    popup.locator('[data-action="delete"]').click()
+    popup.locator("#modal-confirm").click()
+    expect(popup.locator(".list-item")).to_have_count(0)
+
+    # Serve an in-memory fixture, not an external website or the system clipboard.
+    page = context.new_page()
+    page.route("https://example.test/", lambda route: route.fulfill(
+        content_type="text/html", body="<textarea aria-label='Draft'></textarea>"
+    ))
+    page.goto("https://example.test/")
+    page.locator("textarea").focus()
+    page.keyboard.press("Alt+p")
+    menu = page.locator("#tf-quick-action-menu.show")
+    expect(menu).to_be_visible()
+    expect(menu.get_by_role("menuitem")).to_have_count(5)
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--screenshots", action="store_true", help="Refresh README screenshots")
+    args = parser.parse_args()
+    with TemporaryDirectory() as profile, sync_playwright() as pw:
+        browser = pw.chromium.launch_persistent_context(
+            profile, channel="chromium", headless=True,
+            args=[f"--disable-extensions-except={EXTENSION}", f"--load-extension={EXTENSION}"],
+        )
+        try:
+            smoke_test(browser, args.screenshots)
+            print("Popup and quick menu checks passed.")
+        finally:
+            browser.close()

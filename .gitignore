@@ -20,3 +20,9 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Browser and test artifacts
+_metadata/
+.venv/
+__pycache__/
+*.pyc

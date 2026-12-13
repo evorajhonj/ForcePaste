@@ -1,5 +1,23 @@
 // State management
 let typingStates = {};
+let keepAliveInterval = null;
+
+// Keep the service worker alive by pinging ourselves regularly
+function startKeepAlive() {
+  // Clear any existing interval
+  if (keepAliveInterval) {
+    clearInterval(keepAliveInterval);
+  }
+  
+  // Set up a new interval to ping ourselves every 25 seconds
+  // Chrome service workers time out after 30 seconds of inactivity
+  keepAliveInterval = setInterval(() => {
+    console.log('Typely: Background service worker keep-alive ping at', new Date().toLocaleTimeString());
+  }, 25000);
+}
+
+// Start the keep-alive mechanism immediately
+startKeepAlive();
 
 // Default settings
 const defaultSettings = {
@@ -78,6 +96,9 @@ const startTyping = async (tabId, textToType) => {
   const minDelay = parseInt(settings.minTypingSpeed, 10);
   const maxDelay = parseInt(settings.maxTypingSpeed, 10);
   const delayPerChar = 60000 / (wpm * 5);
+
+  // Add initial delay to prevent first character being cut off
+  await new Promise(resolve => setTimeout(resolve, 500));
 
   for (let i = 0; i < text.length; i++) {
     if (typingStates[tabId] !== taskId) {
@@ -238,6 +259,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 // Message listener for popup and options page
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  // Reset the keep-alive timer on any message
+  startKeepAlive();
+  
   if (request.command === 'update-menu') {
       updateContextMenu().then(() => {
           sendResponse({ success: true });
@@ -254,18 +278,74 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           sendResponse({ success: false, error: 'No tab or text provided' });
       }
       return true; // Indicates we will respond asynchronously
+  } else if (request.action === 'startTyping') {
+      if (sender.tab) {
+          startTyping(sender.tab.id);
+          sendResponse({ success: true });
+      }
+      return true;
+  } else if (request.action === 'stopTyping') {
+      if (sender.tab) {
+          stopTyping(sender.tab.id);
+          sendResponse({ success: true });
+      }
+      return true;
+  } else if (request.action === 'forcePaste') {
+      if (sender.tab) {
+          forcePaste(sender.tab.id);
+          sendResponse({ success: true });
+      }
+      return true;
+  } else if (request.action === 'getSnippets') {
+      getSettings().then(settings => {
+          sendResponse({ snippets: settings.snippets || [] });
+      });
+      return true;
+  } else if (request.action === 'typeSnippet') {
+      if (sender.tab) {
+          getSettings().then(settings => {
+              const index = request.index;
+              if (settings.snippets && settings.snippets[index]) {
+                  startTyping(sender.tab.id, settings.snippets[index].content);
+              }
+          });
+      }
+      sendResponse({ success: true });
+      return true;
+  } else if (request.action === 'pasteSnippet') {
+      if (sender.tab) {
+          getSettings().then(settings => {
+              const index = request.index;
+              if (settings.snippets && settings.snippets[index]) {
+                  forcePaste(sender.tab.id, settings.snippets[index].content);
+              }
+          });
+      }
+      sendResponse({ success: true });
+      return true;
+  } else if (request.action === 'ping') {
+      // Simple ping-pong to check if extension context is valid
+      // This is used by content scripts to verify connection to the service worker
+      sendResponse({ success: true, timestamp: Date.now(), status: 'active' });
+      return true;
+  } else if (request.action === 'keepAlive') {
+      // Explicitly requested keep-alive reset
+      startKeepAlive();
+      sendResponse({ success: true, message: 'Keep-alive timer reset' });
+      return true;
   }
-  
+
   // For unknown commands, respond immediately
   sendResponse({ success: false, error: 'Unknown command' });
 });
 
 // Handle keyboard shortcuts
 chrome.commands.onCommand.addListener(async (command) => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab) return;
+
   if (command === 'start_typing') {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab) {
-      startTyping(tab.id);
-    }
+    // Direct clipboard typing without content script
+    startTyping(tab.id);
   }
 });
