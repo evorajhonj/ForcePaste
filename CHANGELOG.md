@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0 preview — not yet in the store
+
+- Preserve the old snippet array and create a local recovery copy before migration.
+- Sync independent revisions with a per-profile switch. Split large entries, preserve concurrent edits and retry pending writes on access.
+- Add JSON export and merge-only import, a numbered code editor and an interactive tour.
+- Find snippets by typing a name in Alt+P. Use Enter to paste or Shift+Enter to type.
+
 ## 2.1.0 preview — not yet in the store
 
 - Add a focused-frame keyboard path for noVNC and xterm.js. Reject multiline or unsupported console input before typing.

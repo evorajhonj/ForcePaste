@@ -33,12 +33,12 @@
        approval. Some features may not work on restricted pages.</p>
 
     <h2>Storage and deletion</h2>
-    <p>Preferences and snippets use browser sync storage and may be copied to other
-       devices by your browser's sync service. The selected popup tab is stored locally.
-       Do not save passwords, access tokens or sensitive text in snippets.</p>
-    <p>Remove saved entries under Snippets or choose Help → Reset App to clear the extension's sync
-       data. Close any open snippet menus to discard their current lists. Removing a snippet does not erase text
-       already entered on a website.</p>
+    <p>Snippets are stored locally first. Browser sync is enabled by default for snippets and may copy
+       them to other devices. Disabling snippet sync pauses updates on this profile. It does not delete
+       existing copies. Re-enabling it merges changes. Preferences still use browser sync.</p>
+    <p>An in-place upgrade retains the original synced snippet array and a local recovery copy.
+       Removing entries does not delete those backups, downloaded files or text already sent to pages.
+       Reset preferences leaves snippets intact. JSON exports contain plain text. Avoid storing secrets.</p>
 
     <h2>External requests</h2>
     <p>The popup uses system fonts and bundled icons. ForcePaste has no analytics endpoint.</p>
