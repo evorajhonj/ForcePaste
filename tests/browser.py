@@ -32,7 +32,7 @@ def smoke_test(context, screenshots):
             if (area === 'sync' && changes.typingSpeed?.newValue === 71) window.saved = true;
         });
     }""")
-    popup.locator("#typing-speed").press("ArrowRight")
+    popup.get_by_role("slider", name="Typing speed in words per minute").press("ArrowRight")
     expect(popup.locator("#speed-display")).to_have_text("71")
     popup.wait_for_function("() => window.saved === true")
     popup.reload()
@@ -53,6 +53,15 @@ def smoke_test(context, screenshots):
     popup.locator('[data-action="delete"]').click()
     popup.locator("#modal-confirm").click()
     expect(popup.locator(".list-item")).to_have_count(0)
+
+    # Code fragments and labels are data, not markup.
+    popup.get_by_role("textbox", name="Snippet name").fill("<b>Example</b>")
+    popup.get_by_role("textbox", name="Snippet content").fill("<div>OK</div>")
+    popup.locator("#add-snippet").click()
+    expect(popup.locator(".list-item-title")).to_have_text("<b>Example</b>")
+    expect(popup.locator(".list-item-subtitle")).to_have_text("<div>OK</div>")
+    popup.get_by_role("button", name="Edit snippet").click()
+    expect(popup.get_by_role("status")).to_contain_text("Editing snippet: <b>Example</b>")
 
     # Serve an in-memory fixture, not an external website or the system clipboard.
     page = context.new_page()

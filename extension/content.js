@@ -963,14 +963,8 @@
 
     // Handle keyboard navigation
     function handleKeyDown(e) {
-        // Debug: Log all Alt key combinations
-        if (e.altKey) {
-            console.log('ForcePaste: Alt key detected with:', e.key, e.code, e.keyCode);
-        }
-        
         // Alt+P shortcut to show menu (case-insensitive)
         if (e.altKey && (e.code === 'KeyP' || e.key === 'p' || e.key === 'P')) {
-            console.log('ForcePaste: Alt+P detected, showing menu');
             e.preventDefault();
             e.stopPropagation();
             showMenu(e);

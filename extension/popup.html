@@ -14,13 +14,13 @@
         <header class="header">
             <span class="app-title">ForcePaste</span>
             <div class="header-actions">
-                <button id="help-btn" class="header-btn" title="Help">
+                <button id="help-btn" aria-label="Help" class="header-btn" title="Help">
                     <span class="material-icons">help_outline</span>
                 </button>
-                <button id="themeSwitch" class="header-btn" title="Toggle theme">
+                <button id="themeSwitch" aria-label="Toggle theme" class="header-btn" title="Toggle theme">
                     <span class="material-icons">dark_mode</span>
                 </button>
-                <button id="reset" class="header-btn" title="Reset to Defaults">
+                <button id="reset" aria-label="Reset typing settings" class="header-btn" title="Reset to Defaults">
                     <span class="material-icons">refresh</span>
                 </button>
             </div>
@@ -48,7 +48,7 @@
                         <span class="setting-label">Typing Speed</span>
                         <span class="setting-value-text"><span id="typing-speed-label">70</span> WPM</span>
                     </div>
-                    <input type="range" id="typing-speed" class="slider" min="20" max="200" value="70">
+                    <input type="range" id="typing-speed" aria-label="Typing speed in words per minute" class="slider" min="20" max="200" value="70">
                 </div>
 
                 <div class="setting-item">
@@ -56,7 +56,7 @@
                         <span class="setting-label">Min Delay</span>
                         <span class="setting-value-text"><span id="min-delay-label">30</span> ms</span>
                     </div>
-                    <input type="range" id="min-delay" class="slider" min="10" max="200" value="30">
+                    <input type="range" id="min-delay" aria-label="Minimum delay in milliseconds" class="slider" min="10" max="200" value="30">
                 </div>
 
                 <div class="setting-item">
@@ -64,15 +64,15 @@
                         <span class="setting-label">Max Delay</span>
                         <span class="setting-value-text"><span id="max-delay-label">300</span> ms</span>
                     </div>
-                    <input type="range" id="max-delay" class="slider" min="50" max="500" value="300">
+                    <input type="range" id="max-delay" aria-label="Maximum delay in milliseconds" class="slider" min="50" max="500" value="300">
                 </div>
             </section>
 
             <!-- Snippets Panel -->
             <section class="panel" id="panel-snippets">
                 <div class="snippet-form">
-                    <input type="text" id="snippet-name" class="input" placeholder="Snippet name...">
-                    <textarea id="new-snippet" class="input textarea" placeholder="Content..." rows="2"></textarea>
+                    <input type="text" id="snippet-name" aria-label="Snippet name" class="input" placeholder="Snippet name...">
+                    <textarea id="new-snippet" aria-label="Snippet content" class="input textarea" placeholder="Content..." rows="2"></textarea>
                     <button id="add-snippet" class="btn-add">
                         <span class="material-icons">add</span>
                         Add Snippet
@@ -81,7 +81,7 @@
 
                 <div class="section-header">
                     <span class="section-title">Saved</span>
-                    <button id="delete-all-snippets" class="btn-link danger" style="display: none;">
+                    <button id="delete-all-snippets" aria-label="Delete all snippets" class="btn-link danger" style="display: none;">
                         <span class="material-icons">delete_sweep</span>
                     </button>
                 </div>
@@ -142,7 +142,7 @@
             <div class="modal">
                 <div class="modal-header">
                     <h3>Help</h3>
-                    <button id="close-help-menu" class="close-btn">
+                    <button id="close-help-menu" aria-label="Close help" class="close-btn">
                         <span class="material-icons">close</span>
                     </button>
                 </div>

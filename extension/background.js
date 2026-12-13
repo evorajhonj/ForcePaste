@@ -12,7 +12,7 @@ function startKeepAlive() {
   // Set up a new interval to ping ourselves every 25 seconds
   // Chrome service workers time out after 30 seconds of inactivity
   keepAliveInterval = setInterval(() => {
-    console.log('Typely: Background service worker keep-alive ping at', new Date().toLocaleTimeString());
+    console.log('ForcePaste: Background service worker keep-alive ping at', new Date().toLocaleTimeString());
   }, 25000);
 }
 
@@ -21,9 +21,9 @@ startKeepAlive();
 
 // Default settings
 const defaultSettings = {
-  typingSpeed: 120,
-  minTypingSpeed: 50,
-  maxTypingSpeed: 200,
+  typingSpeed: 70,
+  minTypingSpeed: 30,
+  maxTypingSpeed: 300,
   snippets: [],
 };
 
@@ -186,7 +186,7 @@ const updateContextMenu = async () => {
                     contexts: ["editable"],
                 });
             } else {
-                console.warn(`Invalid snippet at index ${index}:`, snippet);
+                console.warn(`Invalid snippet at index ${index}`);
             }
         });
 

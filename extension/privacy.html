@@ -3,119 +3,51 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ForcePaste - Privacy Policy</title>
+    <title>ForcePaste | Privacy and permissions</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        h1, h2 {
-            color: #333;
-        }
-        section {
-            margin-bottom: 30px;
-        }
+        :root { color-scheme: light dark; }
+        body { font: 1rem/1.6 system-ui, sans-serif; max-width: 68ch; margin: 3rem auto; padding: 0 1rem; }
+        h1, h2 { line-height: 1.2; }
     </style>
 </head>
 <body>
-    <h1>ForcePaste - Privacy Policy</h1>
-    <p>Last updated: September 13, 2025</p>
+<main>
+    <h1>ForcePaste privacy and permissions</h1>
+    <p>Updated December 13, 2026 · Development build</p>
+    <p>ForcePaste does not require an account or operate a server for clipboard text or snippets.
+       The browser, your destination page and external services can still process information as described below.</p>
 
-    <section>
-        <h2>Introduction</h2>
-        <p>
-            ForcePaste - Smart Clipboard Typer ("we", "our", or "the extension") is committed to protecting your privacy.
-            This Privacy Policy explains what information we collect, how we use it, and what rights you have in relation to it.
-        </p>
-    </section>
+    <h2>Clipboard and text entry</h2>
+    <p>When you run a clipboard command, ForcePaste uses the browser's clipboard read and scripting
+       permissions to read text in the target tab. It uses the debugger permission to insert text.
+       You may see a browser notification during entry. ForcePaste does not save a clipboard history.</p>
+    <p>Check which field has focus. The destination website can read and transmit inserted text.
+       Use only on pages where you have permission to automate text entry.</p>
 
-    <section>
-        <h2>Data Collection</h2>
-        <p>
-            The extension collects the following types of data:
-        </p>
-        <ul>
-            <li><strong>User Activity:</strong> The extension temporarily accesses clipboard content and processes keystroke inputs when explicitly activated by you. This data is processed entirely locally within your browser.</li>
-        </ul>
-    </section>
+    <h2>Page access and menus</h2>
+    <p>ForcePaste requests active-tab and broad site access. A content script listens for keyboard
+       shortcuts on permitted pages and displays the quick menu. The context menu permission adds
+       right-click actions. The quick menu can cache snippets in memory and display their names in
+       the page, where page scripts may read the names.</p>
+    <p>You can restrict site access in the browser's extension settings. File access requires separate
+       approval. Some features may not work on restricted pages.</p>
 
-    <section>
-        <h2>How We Use Your Data</h2>
-        <p>
-            All data processing happens locally within your browser. ForcePaste:
-        </p>
-        <ul>
-            <li>Accesses clipboard content <em>only</em> when you explicitly activate the extension</li>
-            <li>Uses keystroke input to control the extension features</li>
-            <li>Stores your preferences and snippets locally in your browser's storage</li>
-            <li>Does not transmit any data to external servers</li>
-            <li>Does not track your browsing history or activities</li>
-        </ul>
-    </section>
+    <h2>Storage and deletion</h2>
+    <p>Preferences, tutorial state and snippets use browser sync storage and may be copied to other
+       devices by your browser's sync service. The selected popup tab is stored locally.
+       Do not save passwords, access tokens or sensitive text in snippets.</p>
+    <p>Remove saved entries under Snippets or choose Help → Reset App to clear the extension's sync
+       data. Refresh open pages to discard in-memory copies. Removing a snippet does not erase text
+       already entered on a website.</p>
 
-    <section>
-        <h2>Data Sharing</h2>
-        <p>
-            We do not:
-        </p>
-        <ul>
-            <li>Sell or transfer user data to third parties</li>
-            <li>Use user data for purposes unrelated to the extension's functionality</li>
-            <li>Use or transfer user data for lending or creditworthiness purposes</li>
-        </ul>
-    </section>
+    <h2>External requests</h2>
+    <p>The popup loads typography and icons from Google Fonts. These requests can share connection
+       information such as your IP address with Google. The optional support link opens Buy Me a Coffee.
+       ForcePaste does not send snippets or clipboard text to these services for storage or analytics.</p>
 
-    <section>
-        <h2>Data Storage</h2>
-        <p>
-            All user data (preferences and saved snippets) is stored locally in your browser using the Chrome Storage API. This data remains on your device and is synced across your Chrome instances if you're signed into Chrome.
-        </p>
-    </section>
-
-    <section>
-        <h2>Permissions</h2>
-        <p>
-            ForcePaste requires several permissions to function properly:
-        </p>
-        <ul>
-            <li><strong>storage:</strong> To save your preferences and snippets locally in your browser</li>
-            <li><strong>contextMenus:</strong> To provide right-click menu options for quick access to functions</li>
-            <li><strong>debugger:</strong> To bypass security measures that block simulated keystrokes</li>
-            <li><strong>scripting:</strong> To inject code needed to simulate keyboard events</li>
-            <li><strong>activeTab:</strong> To interact with the currently focused tab and identify active text fields</li>
-            <li><strong>clipboardRead:</strong> To access clipboard content for typing simulation</li>
-            <li><strong>clipboardWrite:</strong> To manage snippets functionality</li>
-            <li><strong>host_permissions:</strong> To ensure consistent functionality across all websites</li>
-        </ul>
-    </section>
-
-    <section>
-        <h2>Your Rights</h2>
-        <p>
-            Since all data is stored locally on your device, you maintain complete control over your data. You can:
-        </p>
-        <ul>
-            <li>Clear extension data through Chrome's extension management settings</li>
-            <li>Delete saved snippets through the extension's interface</li>
-            <li>Uninstall the extension at any time to remove all stored data</li>
-        </ul>
-    </section>
-
-    <section>
-        <h2>Changes to This Privacy Policy</h2>
-        <p>
-            We may update this Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on the Chrome Web Store page for this extension.
-        </p>
-    </section>
-
-    <section>
-        <h2>Contact Us</h2>
-        <p>
-            If you have any questions about this Privacy Policy, please contact us at evorajhonj@gmail.com.
-        </p>
-    </section>
+    <h2>Contact</h2>
+    <p>Send privacy questions to <a href="mailto:evorajhonj@gmail.com">evorajhonj@gmail.com</a>.
+       Please use dummy data in examples.</p>
+</main>
 </body>
 </html>

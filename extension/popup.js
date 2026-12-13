@@ -205,18 +205,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 li.innerHTML = `
                     <div class="list-item-content">
-                        <div class="list-item-title">${snippet.name}</div>
-                        <div class="list-item-subtitle">${preview}</div>
+                        <div class="list-item-title"></div>
+                        <div class="list-item-subtitle"></div>
                     </div>
                     <div class="list-item-actions">
-                        <button class="item-action-btn edit" data-index="${index}" data-action="edit" title="Edit">
+                        <button class="item-action-btn edit" data-index="${index}" data-action="edit" aria-label="Edit snippet" title="Edit">
                             <span class="material-icons">edit</span>
                         </button>
-                        <button class="item-action-btn delete" data-index="${index}" data-action="delete" title="Delete">
+                        <button class="item-action-btn delete" data-index="${index}" data-action="delete" aria-label="Delete snippet" title="Delete">
                             <span class="material-icons">delete</span>
                         </button>
                     </div>
                 `;
+                li.querySelector('.list-item-title').textContent = snippet.name;
+                li.querySelector('.list-item-subtitle').textContent = preview;
                 snippetList.appendChild(li);
             }
         });
@@ -260,13 +262,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="notification__icon">
                     <span class="material-icons">${icon}</span>
                 </div>
-                <div class="notification__message">${message}</div>
+                <div class="notification__message"></div>
                 <button class="notification__close" aria-label="Close notification">
                     <span class="material-icons">close</span>
                 </button>
             </div>
         `;
         
+        notification.querySelector('.notification__message').textContent = message;
+        notification.setAttribute('role', type === 'error' ? 'alert' : 'status');
+
         // Add to document
         document.body.appendChild(notification);
         
@@ -441,9 +446,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Initialize help menu
-    initHelpMenu();
-
     // Add or update snippet functionality
     addSnippet.addEventListener('click', () => {
         const name = snippetName.value.trim();
@@ -537,6 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const cancelBtn = document.createElement('button');
                     cancelBtn.id = 'cancel-edit';
                     cancelBtn.className = 'btn btn-danger';
+                    cancelBtn.setAttribute('aria-label', 'Cancel edit');
                     cancelBtn.innerHTML = '<span class="material-icons">close</span>';
                     cancelBtn.style.marginLeft = '8px';
                     addSnippet.parentNode.appendChild(cancelBtn);

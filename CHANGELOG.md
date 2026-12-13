@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Display snippet names, previews and edit messages as plain text, including angle brackets.
+- Remove the unused clipboard write permission and stop logging Alt key combinations and invalid snippet data.
+- Clarify browser sync, page access and external font requests in the bundled privacy notice.
+- Give popup controls accessible names and announce notifications. Register help and reset handlers only once.
+- Make the service worker's initial typing speed and delays match the popup (70 WPM, 30–300 ms).
+
 ## [2.0.0](https://github.com/evorajhonj/ForcePaste/releases/tag/v2.0.0) — December 14, 2025 (Chrome Web Store)
 
 - Reorganized settings, snippets and shortcuts into tabs with light and dark themes.
