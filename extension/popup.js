@@ -117,6 +117,7 @@ function snippetButton(action, index) {
 
 let snippets = [];
 let editing = null;
+const refreshEditor = setupEditor($('new-snippet'), $('line-numbers'));
 
 function renderSnippets(items) {
   snippets = items;
@@ -149,6 +150,7 @@ function renderSnippets(items) {
 function endEdit() {
   editing = null;
   $('snippet-form').reset();
+  refreshEditor();
   $('add-snippet').textContent = '+ Add snippet';
   $('cancel-edit').hidden = true;
 }
@@ -249,6 +251,9 @@ async function init() {
       editing = item.id;
       $('snippet-name').value = item.name;
       $('new-snippet').value = item.content;
+      $('new-snippet').scrollTop = 0;
+      $('new-snippet').scrollLeft = 0;
+      refreshEditor();
       $('add-snippet').textContent = 'Save changes';
       $('cancel-edit').hidden = false;
       $('snippet-name').focus();

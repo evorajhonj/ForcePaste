@@ -122,3 +122,18 @@ body.backups { width:min(100%, 620px); margin:5vh auto; padding:20px }
 .backups input { display:block; margin:14px 0; max-width:100% }
 .backups [role=status] { color:var(--mint); font-weight:600 }
 .backups .row { flex-wrap:wrap }
+
+.editor { display:flex; border:1px solid var(--line); border-radius:10px; background:var(--bg); overflow:hidden }
+.editor:focus-within { outline:2px solid var(--accent) }
+#snippet-form .editor textarea,#line-numbers {
+  margin:0; padding:8px 9px; border:0; border-radius:0; font:13px/20px Consolas,monospace;
+  height:118px; white-space:pre; tab-size:2; outline:none;
+}
+#snippet-form .editor textarea { min-width:0; flex:1; overflow:auto; scrollbar-width:thin }
+#line-numbers {
+  overflow:hidden; background:var(--tint); color:var(--accent); min-width:34px;
+  user-select:none; text-align:right; padding-bottom:30px;
+}
+#editor-hint { margin:6px 0 10px; font-size:11px; color:var(--muted) }
+#snippet-list { max-height:108px }
+#snippet-form { padding:12px }

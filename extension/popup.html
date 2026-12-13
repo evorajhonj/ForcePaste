@@ -6,6 +6,7 @@
   <title>ForcePaste</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="settings.js"></script>
+  <script defer src="editor.js"></script>
   <script defer src="popup.js"></script>
 </head>
 <body>
@@ -53,7 +54,12 @@
     <section id="snippets" hidden>
       <form class="card" id="snippet-form">
         <input id="snippet-name" aria-label="Snippet name" placeholder="Snippet name" maxlength="80" required>
-        <textarea id="new-snippet" aria-label="Snippet content" rows="3" placeholder="Text to insert…" required></textarea>
+        <div class="editor">
+          <pre id="line-numbers" aria-hidden="true"></pre>
+          <textarea id="new-snippet" aria-label="Snippet content" aria-describedby="editor-hint"
+            wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Paste text or code…" required></textarea>
+        </div>
+        <div id="editor-hint">Tab to indent · Esc then Tab to leave · Ctrl+Enter to save</div>
         <div class="row">
           <button type="button" id="cancel-edit" hidden>Cancel</button>
           <button class="primary" id="add-snippet">+ Add snippet</button>
