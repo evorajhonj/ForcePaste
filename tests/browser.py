@@ -111,6 +111,7 @@ def smoke_test(context, screenshots):
 
     # Serve an in-memory fixture, not an external website or the system clipboard.
     page = context.new_page()
+    page.set_viewport_size({"width": 376, "height": 600})
     page.route("https://example.test/", lambda route: route.fulfill(
         content_type="text/html", body="<textarea aria-label='Draft'></textarea>"
     ))
@@ -119,6 +120,9 @@ def smoke_test(context, screenshots):
     page.keyboard.press("Alt+p")
     menu = page.locator("#tf-quick-action-menu.show")
     expect(menu).to_be_visible()
+    if screenshots:
+        page.screenshot(path=ROOT / "docs" / "quick-menu.png",
+                        clip={"x": 0, "y": 84, "width": 376, "height": 432})
     page.keyboard.press("Escape")
     expect(menu).to_have_count(0)
 
@@ -130,6 +134,24 @@ def smoke_test(context, screenshots):
     page.keyboard.press("Enter")
     expect(page.locator("textarea")).to_have_value("<div>OK</div>")
     expect(page.locator("textarea")).to_be_focused()
+
+    # Searching does not type into the page. Escape steps back, Alt+P toggles.
+    page.keyboard.press("Alt+p")
+    page.keyboard.type("Examplz")
+    expect(menu).to_have_attribute("data-view", "snippets")
+    page.keyboard.press("Backspace")
+    page.keyboard.press("Escape")
+    expect(menu).to_have_attribute("data-view", "actions")
+    page.keyboard.press("Alt+p")
+    expect(menu).to_have_count(0)
+    expect(page.locator("textarea")).to_have_value("<div>OK</div>")
+    page.keyboard.press("Alt+p")
+    page.keyboard.type("examp")
+    expect(menu).to_have_attribute("data-view", "snippets")
+    page.keyboard.press("Enter")
+    expect(page.locator("textarea")).to_have_value("<div>OK</div><div>OK</div>")
+    page.locator("textarea").fill("<div>OK</div>")
+    page.locator("textarea").press("End")
 
     # Ordinary typing must preserve multi-codepoint graphemes.
     worker.evaluate("""async () => {

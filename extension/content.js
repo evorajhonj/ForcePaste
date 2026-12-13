@@ -26,13 +26,22 @@
     const root = host.attachShadow({ mode: 'closed' });
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(`
-      .box { font:14px/1.4 system-ui; background:#171833; color:#f6f6ff; padding:10px;
-        border:1px solid #51537a; border-radius:18px; box-shadow:0 14px 50px #09063755;
-        width:min(280px,85vw); max-height:80vh; overflow:auto; pointer-events:auto; }
-      strong { display:block; padding:6px 10px 10px; color:#73eade; overflow-wrap:anywhere }
-      button { display:block; text-align:left; cursor:pointer; width:100%; padding:10px; background:none;
+      .box { font:14px/1.4 "Segoe UI", system-ui, sans-serif; background:#171833; color:#f6f6ff;
+        border:1px solid #47496a; border-radius:19px; box-shadow:0 14px 50px #09063755;
+        width:min(324px,90vw); max-height:90vh; overflow:auto; pointer-events:auto; padding:10px;
+        display:flex; flex-direction:column; box-sizing:border-box; color-scheme:dark }
+      header, button { display:flex; align-items:center; justify-content:space-between; gap:12px }
+      header { padding:4px 6px 10px; font-size:16px; color:white }
+      header small { padding:3px 9px; border-radius:8px; background:#28325a; color:#76f5dc; font-size:11px }
+      .prompt { padding:9px 11px; border-radius:10px; background:#101126; color:#cac7ec; font-size:13px;
+        flex-shrink:0; white-space:pre; overflow:hidden; text-overflow:ellipsis }
+      .choices { margin:7px 0; overflow:auto; scrollbar-width:thin; min-height:44px; overscroll-behavior:contain }
+      button { text-align:left; cursor:pointer; width:100%; padding:10px; background:none;
         color:inherit; font:inherit; border:0; border-radius:10px; overflow-wrap:anywhere }
-      button:hover, [aria-selected=true] { background:#5840ce }
+      button small { color:#abaed2; font-size:12px }
+      button[aria-selected=true] { background:linear-gradient(105deg,#5144dd,#8438d6); color:#fff }
+      button[aria-selected=true] small { color:#fff }
+      footer { padding:7px 5px 1px; color:#c6c5e3; border-top:1px solid #343550; font-size:12px; white-space:pre-wrap }
       .status { align-self:end; margin-bottom:24px; text-align:center; pointer-events:none; width:auto; max-width:85vw }
     `);
     root.adoptedStyleSheets = [sheet];
@@ -74,64 +83,127 @@
     view.host.className = 'show';
     const mode = target && ForcePasteConsole.detect(target);
     const { box } = view;
-    box.setAttribute('role', 'listbox');
-    box.setAttribute('aria-label', 'ForcePaste actions');
+    const header = document.createElement('header');
+    const label = document.createElement('b');
+    label.textContent = 'ForcePaste';
+    const badge = document.createElement('small');
+    badge.textContent = mode ? mode + ' · single line' : 'Alt + P';
+    header.append(label, badge);
+    const prompt = document.createElement('div');
+    prompt.className = 'prompt';
+    prompt.setAttribute('aria-live', 'polite');
+    const list = document.createElement('div');
+    list.className = 'choices';
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', 'ForcePaste actions');
+    const footer = document.createElement('footer');
+    box.append(header, prompt, list, footer);
+    let query = '';
+    let action = null;
+    let items;
+    let requestId = 0;
 
-    function render(title, rows, screen = 'actions') {
-      if (menu !== view) return;
+    function render(rows, screen) {
       view.host.dataset.view = screen;
-      const heading = document.createElement('strong');
-      heading.textContent = title;
-      box.replaceChildren(heading);
-      const buttons = rows.map(([label, fn], index) => {
+      list.replaceChildren();
+      const buttons = rows.map(([name, fn, hint], index) => {
         const button = document.createElement('button');
-        button.textContent = label;
+        const text = document.createElement('span');
+        text.textContent = name;
+        const key = document.createElement('small');
+        key.textContent = hint;
+        button.append(text, key);
         button.type = 'button';
         button.tabIndex = -1;
         button.setAttribute('role', 'option');
-        button.onmousedown = e => e.preventDefault();
-        button.onclick = e => { if (e.isTrusted) fn(); };
-        button.onmouseenter = () => select(index);
-        box.append(button);
+        button.onclick = e => { if (e.isTrusted) fn(e.shiftKey); };
+        button.onmousemove = () => { if (view.index !== index) select(index); };
+        list.append(button);
         return button;
       });
       function select(index) {
         view.index = (index + rows.length) % rows.length;
-        buttons.forEach((b, i) => b.setAttribute('aria-selected', String(i === view.index)));
+        buttons.forEach((button, i) => button.setAttribute('aria-selected', String(i === view.index)));
         buttons[view.index].scrollIntoView({ block: 'nearest' });
       }
       view.move = delta => select(view.index + delta);
-      view.choose = () => rows[view.index][1]();
+      view.choose = shift => rows[view.index][1](shift);
       select(0);
     }
 
-    function choose(action, snippet) {
+    function choose(kind, snippet) {
       closeMenu();
-      if (focused() === target) run(action, snippet);
+      if (focused() === target) run(kind, snippet);
     }
-    async function list(action) {
+
+    function home() {
+      requestId++;
+      items = undefined;
+      action = null;
+      query = '';
+      prompt.textContent = '⌕   Type to find a snippet…';
+      footer.textContent = '↑↓ Navigate    ↵ Select    Esc Close';
+      render([
+        ['Start typing', () => choose('type'), 'Clipboard'],
+        ['Stop typing', () => choose('stop'), 'Stop'],
+        ['Force paste', () => choose('paste'), 'Clipboard'],
+        ['Type snippet', () => browse('type'), '›'],
+        ['Paste snippet', () => browse('paste'), '›'],
+      ], 'actions');
+    }
+
+    function filter() {
+      const verb = action === 'paste' ? 'Paste' : 'Type';
+      const other = action === 'paste' ? 'type' : 'paste';
+      prompt.textContent = query ? '⌕   ' + query : verb + ' snippet · type to filter';
+      footer.textContent = `↵ ${verb}    Shift+↵ ${other}    Esc Back`;
+      if (!items) return;
+      const needle = query.toLowerCase();
+      const rows = items.filter(item => item.name.toLowerCase().includes(needle))
+        .map(item => [item.name, shift => choose(shift ? other : action, item.content), verb]);
+      if (!rows.length) {
+        prompt.textContent = items.length ? 'No matches · ' + query : 'Save a snippet in the popup first';
+        footer.textContent = 'Backspace Edit    Esc Back';
+      }
+      render([...rows, ['← Back', home, 'Esc']], 'snippets');
+    }
+
+    async function browse(kind) {
+      action = kind;
+      const ticket = ++requestId;
+      render([['Loading snippets…', () => {}, '']], 'loading');
+      filter();
       try {
-        const snippets = await library();
-        const rows = snippets.filter(s => typeof s?.content === 'string' && s.content)
-          .map(s => [s.name, () => choose(action, s.content)]);
-        render(rows.length ? 'Choose a snippet' : 'No saved snippets', [...rows, ['← Back', home]], 'snippets');
+        const result = await library();
+        if (menu !== view || ticket !== requestId) return;
+        items = result;
+        filter();
       } catch {
+        if (menu !== view || ticket !== requestId) return;
         closeMenu();
         notify('Refresh the page to reconnect ForcePaste.');
       }
     }
-    function home() {
-      render(mode ? 'ForcePaste · ' + mode + ' · single line' : 'ForcePaste', [
-        ['Start typing', () => choose('type')],
-        ['Stop typing', () => choose('stop')],
-        ['Force paste', () => choose('paste')],
-        ['Type snippet ›', () => list('type')],
-        ['Paste snippet ›', () => list('paste')],
-      ]);
-    }
+
+    view.key = e => {
+      if (e.key === 'Escape') return action ? home() : closeMenu();
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') return view.move(e.key === 'ArrowUp' ? -1 : 1);
+      if (e.key === 'Enter') return e.repeat || view.choose(e.shiftKey);
+      if (e.key === 'Backspace') {
+        if (!query) return home();
+        query = Array.from(query).slice(0, -1).join('');
+        return filter();
+      }
+      if (e.key.length === 1) {
+        if (query.length < 80) query += e.key;
+        if (!action) return browse('paste');
+        filter();
+      }
+    };
+    // Pointer interaction should not move the cursor out of the original editor.
+    box.addEventListener('mousedown', e => e.preventDefault());
     home();
   }
-
   // The worker acknowledges each insert, so a slow tab cannot build up a
   // queue that continues typing after Escape. The port owns the debugger.
   function openEditor() {
@@ -239,18 +311,23 @@
   window.addEventListener('keydown', e => {
     if (!e.isTrusted || e.isComposing) return;
     const shortcut = e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === 'KeyP';
-    if (shortcut || (e.key === 'Escape' && (menu || job))) {
+    if (shortcut) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.repeat) return;
-      if (shortcut && !menu) showMenu();
-      else { closeMenu(); stop(); }
-    } else if (menu && ['ArrowUp', 'ArrowDown', 'Enter', ' '].includes(e.key)) {
+      if (!e.repeat) menu ? closeMenu() : showMenu();
+      return;
+    }
+    if (menu) {
+      if (['Shift', 'Alt', 'Control', 'Meta'].includes(e.key)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return closeMenu();
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.key.startsWith('Arrow')) menu.move(e.key === 'ArrowUp' ? -1 : 1);
-      else if (!e.repeat) menu.choose();
-    } else if (menu && e.key !== 'Alt') closeMenu();
+      menu.key(e);
+    } else if (job && e.key === 'Escape') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      stop();
+    }
   }, true);
   window.addEventListener('pointerdown', e => {
     if (menu && e.target !== menu.host) closeMenu();
