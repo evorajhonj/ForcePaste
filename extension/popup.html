@@ -8,6 +8,7 @@
   <script defer src="settings.js"></script>
   <script defer src="editor.js"></script>
   <script defer src="popup.js"></script>
+  <script defer src="tour.js"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -86,14 +87,41 @@
     </section>
   </main>
   <dialog id="help-menu" aria-labelledby="help-title">
-    <h2 id="help-title">Getting started</h2>
-    <ol>
-      <li>Copy some text, then focus the field you want to fill.</li>
-      <li>Press <b>Alt + P</b>. Choose <b>Start typing</b> for gradual entry or <b>Force paste</b> for faster entry.</li>
-      <li>Use the arrow keys and Enter to choose an action. Press <b>Esc</b> to cancel.</li>
-    </ol>
-    <p>For reusable text, open Snippets and save a short name and the text. Use the quick menu to insert it.</p>
-    <div class="row"><button id="reset-app" class="danger">Reset preferences</button><button class="primary" id="close-help-menu">Got it</button></div>
+    <div class="row">
+      <b class="tour-count" id="step-number"></b>
+      <button id="close-help-menu" aria-label="Close tutorial">Close</button>
+    </div>
+    <h2 id="help-title" aria-live="polite">Find a snippet</h2>
+    <section class="tour-step">
+      <p>In a text field, press <b>Alt + P</b>. Type a name to filter. Try it here with sample text.</p>
+      <button id="try-menu">Try Alt + P</button>
+      <div id="practice" hidden>
+        <input id="practice-query" aria-label="Search example snippets" placeholder="Find a sample…">
+        <div id="examples"></div>
+      </div>
+      <div id="practice-result" aria-live="polite"></div>
+      <p>Enter pastes. Shift + Enter types. Esc goes back.</p>
+    </section>
+    <section class="tour-step" hidden>
+      <p>In <b>Snippets</b>, name your code and enter the text. Indentation and blank lines stay intact.</p>
+      <pre class="sample-code">1  function hello() {
+2    return "Hello!";
+3  }</pre>
+      <p>Tab indents. Shift + Tab unindents. Ctrl + Enter saves.</p>
+    </section>
+    <section class="tour-step" hidden>
+      <p>Focus the destination and press <b>Alt + Shift + S</b> to type clipboard text. Press <b>Esc</b> to stop.</p>
+      <p><b>Proxmox:</b> click inside the console. Check that Alt + P shows noVNC or xterm. Use one line of printable US keyboard text.</p>
+    </section>
+    <section class="tour-step" hidden>
+      <p>Open <b>Snippets → Backups</b> to export JSON or merge a backup without replacing existing entries.</p>
+      <p>Turn off <b>Browser sync</b> to pause snippet updates here. Existing copies stay on other devices. Keep passwords out of snippets.</p>
+    </section>
+    <div class="row">
+      <button id="reset-app" class="danger">Reset preferences</button>
+      <button id="prev-step" hidden>Back</button>
+      <button class="primary" id="next-step">Next</button>
+    </div>
   </dialog>
   <dialog id="confirmation-modal" aria-labelledby="modal-title">
     <h2 id="modal-title"></h2>

@@ -270,8 +270,6 @@ async function init() {
   };
 
   $('backups').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('backup.html') });
-  $('help-btn').onclick = () => $('help-menu').showModal();
-  $('close-help-menu').onclick = () => $('help-menu').close();
   $('reset-app').onclick = async () => {
     $('help-menu').close();
     if (!await confirmChange('Reset preferences?', 'Your snippets and backups will not be changed.', 'Reset')) return;
