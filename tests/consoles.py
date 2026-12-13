@@ -1,6 +1,8 @@
 """Offline integration test with the real noVNC keyboard and xterm.js, not a VM."""
 
+import json
 from pathlib import Path
+from shutil import copytree
 from tempfile import TemporaryDirectory
 from urllib.parse import urlparse
 
@@ -85,14 +87,35 @@ def check(context):
     page.wait_for_timeout(600)
     assert frame.evaluate("received") == events
     assert frame.evaluate("terminalText") == sample
+    # Exercise the clipboard menu path with a deterministic test-only clipboard.
+    frame.locator("canvas").focus()
+    page.keyboard.press("Alt+p")
+    expect(frame.locator("#tf-quick-action-menu")).to_be_visible()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    expect(frame.locator("#forcepaste-status")).to_have_count(1)
+    expect(frame.locator("#forcepaste-status")).to_have_count(0)
+    result = frame.evaluate("received").copy()[len(events):]
+    assert "".join(chr(sym) for sym, _, down in result if down and sym < 128) == "Hello!", result
     print("Embedded noVNC and xterm.js: key mapping, cancellation and line safety passed.")
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as profile, sync_playwright() as pw:
+    with TemporaryDirectory() as profile, TemporaryDirectory() as temp, sync_playwright() as pw:
+        # Inject only into a throwaway copy's isolated content-script world.
+        test_ext = copytree(EXT, Path(temp) / "extension")
+        manifest = test_ext / "manifest.json"
+        data = json.loads(manifest.read_text(encoding="utf8"))
+        data["content_scripts"][0]["js"].insert(0, "fake-clipboard.js")
+        manifest.write_text(json.dumps(data), encoding="utf8")
+        (test_ext / "fake-clipboard.js").write_text(
+            "Object.defineProperty(navigator, 'clipboard', {value:{readText:async ()=>'Hello!'}});",
+            encoding="utf8",
+        )
         browser = pw.chromium.launch_persistent_context(
             profile, channel="chromium", headless=True,
-            args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}"],
+            args=[f"--disable-extensions-except={test_ext}", f"--load-extension={test_ext}"],
         )
         try:
             check(browser)
