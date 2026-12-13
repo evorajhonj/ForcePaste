@@ -73,9 +73,26 @@ def smoke_test(context, screenshots):
     page.keyboard.press("Alt+p")
     menu = page.locator("#tf-quick-action-menu.show")
     expect(menu).to_be_visible()
-    expect(menu.get_by_role("menuitem")).to_have_count(5)
     page.keyboard.press("Escape")
     expect(menu).to_have_count(0)
+
+    # Select a snippet without reading or changing the system clipboard.
+    page.keyboard.press("Alt+p")
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(150)
+    page.keyboard.press("Enter")
+    expect(page.locator("textarea")).to_have_value("<div>OK</div>")
+    expect(page.locator("textarea")).to_be_focused()
+
+    # Ordinary typing must preserve multi-codepoint graphemes.
+    worker.evaluate("""async () => {
+        await chrome.storage.sync.set({snippets: [{name: 'Test', content: '👩‍💻é'}]});
+        const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
+        await chrome.tabs.sendMessage(tab.id, {action:'type', index:0});
+    }""")
+    expect(page.locator("textarea")).to_have_value("<div>OK</div>👩‍💻é")
+    expect(page.locator("#forcepaste-status")).to_have_count(0)
 
 
 if __name__ == "__main__":

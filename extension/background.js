@@ -1,351 +1,89 @@
-// State management
-let typingStates = {};
-let keepAliveInterval = null;
-
-// Keep the service worker alive by pinging ourselves regularly
-function startKeepAlive() {
-  // Clear any existing interval
-  if (keepAliveInterval) {
-    clearInterval(keepAliveInterval);
+// Route browser commands to the focused frame. Never broadcast clipboard text.
+async function deliver(tabId, message, frameId) {
+  if (tabId == null) return;
+  try {
+    await chrome.tabs.sendMessage(tabId, message, frameId == null ? {} : { frameId });
+  } catch {
+    // Restricted pages and tabs open before an extension update have no receiver.
+    await chrome.action.setBadgeText({ tabId, text: '!' }).catch(() => {});
+    await chrome.action.setTitle({ tabId, title: 'Refresh this page or check extension site access.' }).catch(() => {});
   }
-  
-  // Set up a new interval to ping ourselves every 25 seconds
-  // Chrome service workers time out after 30 seconds of inactivity
-  keepAliveInterval = setInterval(() => {
-    console.log('ForcePaste: Background service worker keep-alive ping at', new Date().toLocaleTimeString());
-  }, 25000);
 }
 
-// Start the keep-alive mechanism immediately
-startKeepAlive();
+chrome.commands.onCommand.addListener(async (command, tab) => {
+  if (command !== 'start_typing') return;
+  const active = tab ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+  await deliver(active?.id, { action: 'type' });
+});
 
-// Default settings
-const defaultSettings = {
-  typingSpeed: 70,
-  minTypingSpeed: 30,
-  maxTypingSpeed: 300,
-  snippets: [],
-};
-
-// Utility to get settings from storage
-const getSettings = () => {
-  return new Promise((resolve) => {
-    chrome.storage.sync.get(defaultSettings, (items) => {
-      resolve(items);
-    });
-  });
-};
-
-// Function to type a single character
-const typeCharacter = async (tabId, character) => {
-  try {
-    await chrome.debugger.sendCommand({ tabId }, "Input.insertText", { text: character });
-  } catch (e) {
-    console.warn(`Failed to type character: ${e.message}`);
-    stopTyping(tabId);
-  }
-};
-
-// Function to read from clipboard
-const readClipboard = async (tabId) => {
-  try {
-    const [{ result }] = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: () => navigator.clipboard.readText(),
-    });
-    return result;
-  } catch (e) {
-    console.warn(`Failed to read clipboard: ${e.message}`);
-    return '';
-  }
-};
-
-// Main function to start typing
-const startTyping = async (tabId, textToType) => {
-  if (typingStates[tabId]) {
-    console.log("Typing is already in progress for this tab.");
-    return;
-  }
-
-  const taskId = Date.now();
-  typingStates[tabId] = taskId;
-
-  try {
-    await new Promise((resolve, reject) => {
-      chrome.debugger.attach({ tabId }, "1.3", () => {
-        if (chrome.runtime.lastError) {
-          return reject(new Error(chrome.runtime.lastError.message));
-        }
-        resolve();
-      });
-    });
-  } catch (e) {
-    console.warn(`Debugger attach failed: ${e.message}`);
-    delete typingStates[tabId];
-    return;
-  }
-
-  const text = textToType || await readClipboard(tabId);
-  if (!text) {
-    stopTyping(tabId);
-    return;
-  }
-
-  const settings = await getSettings();
-  const wpm = parseInt(settings.typingSpeed, 10);
-  const minDelay = parseInt(settings.minTypingSpeed, 10);
-  const maxDelay = parseInt(settings.maxTypingSpeed, 10);
-  const delayPerChar = 60000 / (wpm * 5);
-
-  // Add initial delay to prevent first character being cut off
-  await new Promise(resolve => setTimeout(resolve, 500));
-
-  for (let i = 0; i < text.length; i++) {
-    if (typingStates[tabId] !== taskId) {
-      console.log("Typing task cancelled.");
-      break;
-    }
-    await typeCharacter(tabId, text[i]);
-    const randomDelay = Math.floor(Math.random() * (maxDelay - minDelay + 1)) + minDelay;
-    await new Promise(resolve => setTimeout(resolve, delayPerChar + randomDelay));
-  }
-
-  stopTyping(tabId);
-};
-
-// Function to stop typing
-const stopTyping = (tabId) => {
-  if (typingStates[tabId]) {
-    delete typingStates[tabId];
-    chrome.debugger.detach({ tabId }, () => {
-      if (chrome.runtime.lastError) {
-        console.warn(`Debugger detach failed: ${chrome.runtime.lastError.message}`);
-      }
-    });
-  }
-};
-
-// Function to force paste text
-const forcePaste = async (tabId, textToPaste) => {
-    const text = textToPaste || await readClipboard(tabId);
-    if (text) {
-        try {
-            await new Promise((resolve, reject) => {
-                chrome.debugger.attach({ tabId }, "1.3", () => {
-                    if (chrome.runtime.lastError) {
-                        return reject(new Error(chrome.runtime.lastError.message));
-                    }
-                    resolve();
-                });
-            });
-            await chrome.debugger.sendCommand({ tabId }, "Input.insertText", { text });
-            chrome.debugger.detach({ tabId });
-        } catch (e) {
-            console.warn(`Force paste failed: ${e.message}`);
-            chrome.debugger.detach({ tabId });
-        }
-    }
-};
-
-// Function to update the context menu
-const updateContextMenu = async () => {
+let menuUpdate = Promise.resolve();
+function refreshMenu() {
+  menuUpdate = menuUpdate.then(async () => {
+    const { snippets } = await chrome.storage.sync.get({ snippets: [] });
     await chrome.contextMenus.removeAll();
-
-    // Always create static menu items first
-    chrome.contextMenus.create({
-        id: "start-typing",
-        title: "Start Typing",
-        contexts: ["editable"],
+    const add = (id, title, parentId) => chrome.contextMenus.create({
+      id, title, parentId, contexts: ['editable'],
     });
-    chrome.contextMenus.create({
-        id: "stop-typing",
-        title: "Stop Typing",
-        contexts: ["editable"],
-    });
-    chrome.contextMenus.create({
-        id: "force-paste",
-        title: "Force Paste",
-        contexts: ["editable"],
-    });
-
-    // Create snippet sub-menu
-    const { snippets } = await getSettings();
-    if (snippets && snippets.length > 0) {
-        chrome.contextMenus.create({
-            id: "paste-snippet-parent",
-            title: "Paste from Snippets",
-            contexts: ["editable"],
-        });
-        snippets.forEach((snippet, index) => {
-            if (snippet && typeof snippet.name === 'string') {
-                const title = snippet.name.length > 35 ? snippet.name.substring(0, 32) + "..." : snippet.name;
-                chrome.contextMenus.create({
-                    id: `paste-snippet-${index}`,
-                    parentId: "paste-snippet-parent",
-                    title,
-                    contexts: ["editable"],
-                });
-            } else {
-                console.warn(`Invalid snippet at index ${index}`);
-            }
-        });
-
-        // Add Type Snippet sub-menu
-        chrome.contextMenus.create({
-            id: "type-snippet-parent",
-            title: "Type Snippet",
-            contexts: ["editable"],
-        });
-        snippets.forEach((snippet, index) => {
-            if (snippet && typeof snippet.name === 'string') {
-                const title = snippet.name.length > 35 ? snippet.name.substring(0, 32) + "..." : snippet.name;
-                chrome.contextMenus.create({
-                    id: `type-snippet-${index}`,
-                    parentId: "type-snippet-parent",
-                    title,
-                    contexts: ["editable"],
-                });
-            }
-        });
+    add('type', 'Start Typing');
+    add('stop', 'Stop Typing');
+    add('paste', 'Force Paste');
+    if (!Array.isArray(snippets) || !snippets.length) return;
+    for (const [action, label] of [['paste', 'Paste from Snippets'], ['type', 'Type Snippet']]) {
+      const parent = action + '-list';
+      add(parent, label);
+      snippets.forEach((snippet, index) => {
+        if (typeof snippet?.name === 'string') add(action + ':' + index, snippet.name.slice(0, 48), parent);
+      });
     }
-};
-
-// Initial context menu setup
-chrome.runtime.onInstalled.addListener(updateContextMenu);
-chrome.runtime.onStartup.addListener(updateContextMenu);
-
-
-// Context menu click listener
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-    if (info.menuItemId.startsWith("paste-snippet-")) {
-        const index = parseInt(info.menuItemId.split("-")[2], 10);
-        if (isNaN(index)) {
-            console.error("Invalid snippet index:", info.menuItemId);
-            return;
-        }
-        const { snippets } = await getSettings();
-        // Check if the snippet and its content exist
-        if (snippets && snippets[index] && typeof snippets[index].content === 'string') {
-            forcePaste(tab.id, snippets[index].content);
-        } else {
-            console.error("Invalid snippet or snippet content for index:", index);
-        }
-    } else if (info.menuItemId.startsWith("type-snippet-")) {
-        const index = parseInt(info.menuItemId.split("-")[2], 10);
-        if (isNaN(index)) {
-            console.error("Invalid snippet index for typing:", info.menuItemId);
-            return;
-        }
-        const { snippets } = await getSettings();
-        if (snippets && snippets[index] && typeof snippets[index].content === 'string') {
-            startTyping(tab.id, snippets[index].content);
-        } else {
-            console.error("Invalid snippet or snippet content for typing at index:", index);
-        }
-    } else {
-        switch (info.menuItemId) {
-            case "start-typing":
-                startTyping(tab.id);
-                break;
-            case "stop-typing":
-                stopTyping(tab.id);
-                break;
-            case "force-paste":
-                forcePaste(tab.id);
-                break;
-        }
-    }
+  }).catch(() => console.warn('ForcePaste could not refresh the context menu.'));
+}
+chrome.runtime.onInstalled.addListener(refreshMenu);
+chrome.runtime.onStartup.addListener(refreshMenu);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'sync' && changes.snippets) refreshMenu();
+});
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  const [action, index] = String(info.menuItemId).split(':');
+  deliver(tab?.id, { action, index: index == null ? null : Number(index) }, info.frameId ?? 0);
 });
 
-// Message listener for popup and options page
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  // Reset the keep-alive timer on any message
-  startKeepAlive();
-  
-  if (request.command === 'update-menu') {
-      updateContextMenu().then(() => {
-          sendResponse({ success: true });
-      }).catch((error) => {
-          sendResponse({ success: false, error: error.message });
-      });
-      return true; // Indicates we will respond asynchronously
-  } else if (request.command === 'type') {
-      const [tab] = sender.tab ? [sender.tab] : [];
-      if (tab && request.text) {
-          startTyping(tab.id, request.text);
-          sendResponse({ success: true });
-      } else {
-          sendResponse({ success: false, error: 'No tab or text provided' });
-      }
-      return true; // Indicates we will respond asynchronously
-  } else if (request.action === 'startTyping') {
-      if (sender.tab) {
-          startTyping(sender.tab.id);
-          sendResponse({ success: true });
-      }
-      return true;
-  } else if (request.action === 'stopTyping') {
-      if (sender.tab) {
-          stopTyping(sender.tab.id);
-          sendResponse({ success: true });
-      }
-      return true;
-  } else if (request.action === 'forcePaste') {
-      if (sender.tab) {
-          forcePaste(sender.tab.id);
-          sendResponse({ success: true });
-      }
-      return true;
-  } else if (request.action === 'getSnippets') {
-      getSettings().then(settings => {
-          sendResponse({ snippets: settings.snippets || [] });
-      });
-      return true;
-  } else if (request.action === 'typeSnippet') {
-      if (sender.tab) {
-          getSettings().then(settings => {
-              const index = request.index;
-              if (settings.snippets && settings.snippets[index]) {
-                  startTyping(sender.tab.id, settings.snippets[index].content);
-              }
-          });
-      }
-      sendResponse({ success: true });
-      return true;
-  } else if (request.action === 'pasteSnippet') {
-      if (sender.tab) {
-          getSettings().then(settings => {
-              const index = request.index;
-              if (settings.snippets && settings.snippets[index]) {
-                  forcePaste(sender.tab.id, settings.snippets[index].content);
-              }
-          });
-      }
-      sendResponse({ success: true });
-      return true;
-  } else if (request.action === 'ping') {
-      // Simple ping-pong to check if extension context is valid
-      // This is used by content scripts to verify connection to the service worker
-      sendResponse({ success: true, timestamp: Date.now(), status: 'active' });
-      return true;
-  } else if (request.action === 'keepAlive') {
-      // Explicitly requested keep-alive reset
-      startKeepAlive();
-      sendResponse({ success: true, message: 'Keep-alive timer reset' });
-      return true;
+// Regular fields use the browser text API. One port owns the attachment until
+// completion, focus loss, cancellation or navigation. A failed attach must
+// never detach another client's debugger.
+const owners = new Map();
+chrome.runtime.onConnect.addListener(port => {
+  const tabId = port.sender?.tab?.id;
+  if (port.name !== 'insert' || tabId == null || owners.has(tabId)) {
+    port.disconnect();
+    return;
   }
+  owners.set(tabId, port);
+  const target = { tabId };
+  let closed = false;
+  let attached = false;
+  let busy = false;
+  const ready = chrome.debugger.attach(target, '1.3').then(() => { attached = true; });
 
-  // For unknown commands, respond immediately
-  sendResponse({ success: false, error: 'Unknown command' });
-});
-
-// Handle keyboard shortcuts
-chrome.commands.onCommand.addListener(async (command) => {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab) return;
-
-  if (command === 'start_typing') {
-    // Direct clipboard typing without content script
-    startTyping(tab.id);
+  async function close() {
+    if (closed) return;
+    closed = true;
+    await ready.catch(() => {});
+    if (attached) await chrome.debugger.detach(target).catch(() => {});
+    owners.delete(tabId);
+    port.disconnect();
   }
+  port.onDisconnect.addListener(close);
+  port.onMessage.addListener(async text => {
+    if (closed || busy || !attached || typeof text !== 'string') return;
+    busy = true;
+    try {
+      await chrome.debugger.sendCommand(target, 'Input.insertText', { text });
+      if (!closed) port.postMessage('ok');
+    } catch {
+      close();
+    } finally {
+      busy = false;
+    }
+  });
+  ready.then(() => { if (!closed) port.postMessage('ready'); }).catch(close);
 });
