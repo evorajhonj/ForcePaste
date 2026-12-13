@@ -101,3 +101,12 @@ test('chunked code survives out-of-order delivery without a partial result', asy
     assert.ok(Buffer.byteLength(JSON.stringify(value)) + key.length < 8192);
   }
 });
+test('imports are additive, atomic and repeatable even for repeated names', async () => {
+  const db = profile({ snippets: [old] });
+  const items = [old, old, { name: old.name, content: 'different' }];
+  const first = await db.request({ op: 'import', items });
+  assert.equal(first.snippets.length, 3);
+  assert.deepEqual((await db.request({ op: 'import', items })).snippets, first.snippets);
+  await assert.rejects(db.request({ op: 'import', items: [old, { content: 4 }] }));
+  assert.deepEqual((await db.request()).snippets, first.snippets);
+});

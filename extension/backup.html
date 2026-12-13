@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ForcePaste · Snippet backups</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="backup.js"></script>
+</head>
+<body class="backups">
+  <header><img src="icon.png" width="36" height="36" alt=""><h1>Snippet backups</h1></header>
+  <main>
+    <section class="card">
+      <h2 id="summary">Loading library…</h2>
+      <p>Exports are plain-text JSON. Keep the file private.</p>
+      <div class="row">
+        <button class="primary" id="export" disabled>Export JSON</button>
+        <button id="recovery" hidden>Download pre-upgrade copy</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Import a backup</h2>
+      <p>Keep existing snippets. Skip exact matches and keep different versions side by side.</p>
+      <label for="file">Choose a JSON file</label>
+      <input type="file" id="file" accept=".json,application/json">
+      <p id="destination"></p>
+      <button id="import" class="primary" disabled>Merge snippets</button>
+    </section>
+    <p role="status" id="result"></p>
+  </main>
+</body>
+</html>

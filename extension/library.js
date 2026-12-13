@@ -84,6 +84,30 @@ const Library = (() => {
 
   function change(records, request) {
     const { op, item, id } = request;
+    if (op === 'import') {
+      const { items } = request;
+      if (!Array.isArray(items) || !items.length || !items.every(valid)) {
+        throw new Error('Invalid snippet backup. No entries imported.');
+      }
+      // Match exact duplicates by occurrence. Re-importing the same file is
+      // a no-op; a same-name edit with different content is a separate copy.
+      const existing = new Map();
+      for (const entry of entries(records)) {
+        const key = signature(entry);
+        existing.set(key, (existing.get(key) || 0) + 1);
+      }
+      const start = Date.now();
+      let added = 0;
+      for (const entry of items) {
+        const key = signature(entry);
+        if (existing.get(key)) {
+          existing.set(key, existing.get(key) - 1);
+        } else {
+          records[newId()] = { name: entry.name, content: entry.content, order: start + added++ };
+        }
+      }
+      return added ? `Imported ${added} snippet(s).` : 'All snippets already present.';
+    }
     if (op === 'save') {
       if (!valid(item) || !item.name.trim() || !item.content.trim()) throw new Error('Enter a name and text.');
       if (id && !idPattern.test(id)) throw new Error('Invalid snippet.');
