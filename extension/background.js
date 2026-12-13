@@ -3,6 +3,8 @@ async function deliver(tabId, message, frameId) {
   if (tabId == null) return;
   try {
     await chrome.tabs.sendMessage(tabId, message, frameId == null ? {} : { frameId });
+    await chrome.action.setBadgeText({ tabId, text: '' });
+    await chrome.action.setTitle({ tabId, title: chrome.runtime.getManifest().action.default_title });
   } catch {
     // Restricted pages and tabs open before an extension update have no receiver.
     await chrome.action.setBadgeText({ tabId, text: '!' }).catch(() => {});

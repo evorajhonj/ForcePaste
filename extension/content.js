@@ -50,6 +50,7 @@
   function stop() {
     if (!job) return;
     job.cancelled = true;
+    job.editor?.close();
     job = null;
     toast?.remove();
   }
@@ -70,8 +71,9 @@
     box.setAttribute('role', 'listbox');
     box.setAttribute('aria-label', 'ForcePaste actions');
 
-    function render(title, rows) {
+    function render(title, rows, screen = 'actions') {
       if (menu !== view) return;
+      view.host.dataset.view = screen;
       const heading = document.createElement('strong');
       heading.textContent = title;
       box.replaceChildren(heading);
@@ -106,7 +108,7 @@
         const { snippets } = await chrome.storage.sync.get({ snippets: [] });
         const rows = snippets.filter(s => typeof s?.content === 'string' && s.content)
           .map(s => [s.name, () => choose(action, s.content)]);
-        render(rows.length ? 'Choose a snippet' : 'No saved snippets', [...rows, ['← Back', home]]);
+        render(rows.length ? 'Choose a snippet' : 'No saved snippets', [...rows, ['← Back', home]], 'snippets');
       } catch {
         closeMenu();
         notify('Refresh the page to reconnect ForcePaste.');
@@ -144,7 +146,13 @@
         if (text != null) port.postMessage(text);
       });
     }
-    return { ready: wait(), write: wait, close: () => port.disconnect() };
+    function close() {
+      if (disconnected) return;
+      disconnected = true;
+      pending?.reject(failure);
+      port.disconnect();
+    }
+    return { ready: wait(), write: wait, close };
   }
 
   async function run(action, snippet, index) {
@@ -153,6 +161,9 @@
     const target = focused();
     if (!target || !document.hasFocus()) return;
     const mode = ForcePasteConsole.detect(target);
+    if (target.matches(':disabled, input[readonly], textarea[readonly]')) {
+      return notify('This field is not editable.');
+    }
     if (!mode && !target.isContentEditable && !target.matches('textarea,input,[role=textbox]')) {
       return notify('Click a text field or the console screen first.');
     }
@@ -160,7 +171,6 @@
     job = task;
     const active = () => !task.cancelled && target.isConnected &&
       focused() === target && document.hasFocus() && !document.hidden;
-    let editor;
     try {
       let text = snippet;
       if (index != null) {
@@ -178,6 +188,7 @@
       if (mode) ForcePasteConsole.validate(text);
       const settings = ForcePasteSettings.normalize(await chrome.storage.sync.get(ForcePasteSettings.defaults));
       const { typingSpeed, minTypingSpeed, maxTypingSpeed } = settings;
+      if (!active()) return;
       const gradual = action === 'type';
       if (gradual || mode) {
         notify((mode ? mode + ' · ' : '') + 'Typing · Esc to stop', 0);
@@ -185,18 +196,20 @@
       }
       if (!active()) return;
       if (!mode) {
-        editor = openEditor();
-        await editor.ready;
+        task.editor = openEditor();
+        await task.editor.ready;
       }
       const units = gradual && !mode
         ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text) : null;
       const sequence = mode ? text : units ?? [text];
+      let remaining = text.length;
       for (const unit of sequence) {
         if (!active()) return;
         const char = typeof unit === 'string' ? unit : unit.segment;
         if (mode) ForcePasteConsole.send(target, mode, char);
-        else await editor.write(char);
-        if (gradual || mode) {
+        else await task.editor.write(char);
+        remaining -= char.length;
+        if (remaining > 0 && active()) {
           const jitter = minTypingSpeed + Math.random() * (maxTypingSpeed - minTypingSpeed);
           await pause(gradual ? 12000 / typingSpeed + jitter : 32);
         }
@@ -205,7 +218,7 @@
     } catch (error) {
       if (active()) notify(error.message || 'ForcePaste interrupted. Refresh the page.');
     } finally {
-      editor?.close();
+      task.editor?.close();
       if (job === task) job = null;
     }
   }
