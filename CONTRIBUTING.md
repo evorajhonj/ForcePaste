@@ -20,6 +20,17 @@ python tests/browser.py
 
 The test loads the unpacked extension in a temporary profile, checks settings persistence, theme switching, snippet creation, editing and deletion, then opens and dismisses the quick menu on a simulated page. It does not read your clipboard. Pass `--screenshots` to refresh the two README images using sample data.
 
+### Console integration test
+
+Install the two upstream libraries into the ignored node_modules directory for the test only. Neither is included in the extension. Run from the repository root with Node.js, npm and the Python environment above:
+
+```sh
+npm install --no-save --package-lock=false --ignore-scripts @novnc/novnc@1.7.0 @xterm/xterm@6.0.0
+python tests/consoles.py
+```
+
+The test runs both libraries in an iframe with local request interception. It checks printable symbols, matching key releases, multiline rejection, cancellation, focus changes and a mocked clipboard in a disposable extension copy. No hypervisor, network console or system clipboard is used. For a real VM check, record the Proxmox version, client, keyboard layout and a harmless sample; never include host addresses, passwords or session URLs.
+
 ## Before opening a pull request
 
 - Keep changes focused. Explain what behavior changed, how you tested it and any new data access or permissions.

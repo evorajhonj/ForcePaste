@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 preview — not yet in the store
+
+- Add a focused-frame keyboard path for noVNC and xterm.js. Reject multiline or unsupported console input before typing.
+- Stop on Escape, blur or page navigation. Keep Unicode grapheme clusters together in regular editors.
+- Replace polling with on-demand messaging. Remove the scripting and activeTab permissions and redundant host permission entries while retaining content scripts on permitted pages.
+- Refresh the popup with light and dark palettes, local icons, system fonts and on-demand help. Remove the donation link and external fonts.
+- Keep delays ordered and preserve unsaved snippet text when browser storage rejects a write.
+- Add offline browser integration tests with the upstream console libraries.
 
 - Display snippet names, previews and edit messages as plain text, including angle brackets.
 - Remove the unused clipboard write permission and stop logging Alt key combinations and invalid snippet data.

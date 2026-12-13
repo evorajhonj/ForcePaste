@@ -15,35 +15,33 @@
     <h1>ForcePaste privacy and permissions</h1>
     <p>Updated December 13, 2026 · Development build</p>
     <p>ForcePaste does not require an account or operate a server for clipboard text or snippets.
-       The browser, your destination page and external services can still process information as described below.</p>
+       Your browser and the destination page can still process text as described below.</p>
 
     <h2>Clipboard and text entry</h2>
-    <p>When you run a clipboard command, ForcePaste uses the browser's clipboard read and scripting
-       permissions to read text in the target tab. It uses the debugger permission to insert text.
+    <p>When you run a clipboard command, ForcePaste uses the browser's clipboard read permission
+       to read text in the focused frame. It uses the debugger permission to insert text into ordinary fields.
+       Detected noVNC and xterm.js consoles receive keyboard events instead.
        You may see a browser notification during entry. ForcePaste does not save a clipboard history.</p>
     <p>Check which field has focus. The destination website can read and transmit inserted text.
        Use only on pages where you have permission to automate text entry.</p>
 
     <h2>Page access and menus</h2>
-    <p>ForcePaste requests active-tab and broad site access. A content script listens for keyboard
-       shortcuts on permitted pages and displays the quick menu. The context menu permission adds
-       right-click actions. The quick menu can cache snippets in memory and display their names in
-       the page, where page scripts may read the names.</p>
+    <p>A content script listens for keyboard shortcuts in permitted pages and their frames and displays the quick menu. The context menu permission adds
+       right-click actions. The quick menu loads saved snippets when you open its snippet list.
+       Closing the menu discards that list.</p>
     <p>You can restrict site access in the browser's extension settings. File access requires separate
        approval. Some features may not work on restricted pages.</p>
 
     <h2>Storage and deletion</h2>
-    <p>Preferences, tutorial state and snippets use browser sync storage and may be copied to other
+    <p>Preferences and snippets use browser sync storage and may be copied to other
        devices by your browser's sync service. The selected popup tab is stored locally.
        Do not save passwords, access tokens or sensitive text in snippets.</p>
     <p>Remove saved entries under Snippets or choose Help → Reset App to clear the extension's sync
-       data. Refresh open pages to discard in-memory copies. Removing a snippet does not erase text
+       data. Close any open snippet menus to discard their current lists. Removing a snippet does not erase text
        already entered on a website.</p>
 
     <h2>External requests</h2>
-    <p>The popup loads typography and icons from Google Fonts. These requests can share connection
-       information such as your IP address with Google.
-       ForcePaste does not send snippets or clipboard text to these services for storage or analytics.</p>
+    <p>The popup uses system fonts and bundled icons. ForcePaste has no analytics endpoint.</p>
 
     <h2>Contact</h2>
     <p>Send privacy questions to <a href="mailto:evorajhonj@gmail.com">evorajhonj@gmail.com</a>.

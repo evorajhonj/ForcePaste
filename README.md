@@ -23,6 +23,8 @@ The [Chrome Web Store](https://chromewebstore.google.com/detail/forcepaste-smart
   <img src="docs/snippets.png" width="280" alt="Dark theme: the Snippets tab with a saved code review reply">
 </p>
 
+**Version 2.1 preview:** The screenshots and console controls here describe the [development build](#run-from-source). Installing the older store release will not enable them.
+
 ## Try it
 
 1. Open the extension, select **Snippets**, and save a name and some non-sensitive text.
@@ -36,6 +38,17 @@ The [Chrome Web Store](https://chromewebstore.google.com/detail/forcepaste-smart
 | `Alt+P` | Open the in-page quick menu; press `Esc` to dismiss it |
 
 Check `chrome://extensions/shortcuts` or `edge://extensions/shortcuts` if a browser command is unassigned. The page script handles `Alt+P` separately. Browser settings pages, web stores and some custom editors may not work. Access to local files is optional and requires enabling **Allow access to file URLs**.
+
+## Proxmox consoles (preview)
+
+1. Load the development build and refresh your Proxmox page. Click **inside the VM or shell**, not the surrounding toolbar.
+2. Press **Alt+P**. The menu should show **noVNC** or **xterm**. If it does not, stop and check the console type and extension site access.
+3. First try a harmless saved snippet such as **Hello!** in a scratch text editor. Choose **Paste snippet** for faster input or **Type snippet** for the configured speed. Press **Esc** to stop.
+4. For clipboard input choose **Force paste** or **Start typing**. If the browser blocks clipboard access, check the HTTPS connection and permissions or use a saved snippet.
+
+Console mode sends individual key events, not a single text insertion. It accepts one line of printable US keyboard characters. Tabs, line breaks and unsupported characters cancel the entire operation before any text is sent. Check the guest keyboard layout if symbols differ. The VM receives the characters you type; review them before pressing Enter yourself.
+
+Tested with the noVNC 1.7.0 keyboard handler and xterm.js 6.0.0 in Chromium frames. This is not an end-to-end Proxmox VM test. Native SPICE clients are outside the browser extension.
 
 ## Run from source
 
@@ -51,13 +64,13 @@ The [v2.0.0 tag](https://github.com/evorajhonj/ForcePaste/tree/v2.0.0) preserves
 ## Permissions and privacy
 
 - **Clipboard and text entry.** A clipboard action reads plain text in the active tab. The browser may display a debugging banner while ForcePaste uses the debugger API to insert text. Check the focused field before starting: its page can read inserted text.
-- **Storage.** Snippets, settings and tutorial state use `chrome.storage.sync`. Depending on browser settings, they may sync between devices. The selected popup tab uses local storage. Do not save passwords, tokens or other secrets as snippets.
-- **Page access.** The quick menu runs on permitted pages. Snippet names appear in the page when you open the snippet submenu. The popup references Google Fonts for typography and icons. ForcePaste does not require a ForcePaste account.
+- **Storage.** Snippets and settings use `chrome.storage.sync`. Depending on browser settings, they may sync between devices. The selected popup tab uses local storage. Do not save passwords, tokens or other secrets as snippets.
+- **Page access.** The quick menu runs in permitted frames. The popup uses local icons and system fonts. ForcePaste does not require a ForcePaste account.
 
 See [permissions and data flow](docs/privacy.md) and [private reporting instructions](SECURITY.md).
 
 ## Development
 
-The [service worker](extension/background.js) handles commands, text entry and context menus. The [content script](extension/content.js) provides the quick menu. The [popup](extension/popup.js) manages settings and snippets; the [tutorial](extension/tutorial.js) walks through the controls.
+The [service worker](extension/background.js) handles commands, text entry and context menus. The [content script](extension/content.js) provides the quick menu. The [console adapter](extension/console.js) handles keyboard events. The [popup](extension/popup.js) manages settings, snippets and help.
 
-Run `python tests/browser.py` after [setting up the test browser](CONTRIBUTING.md#browser-test). Bug reports with reproducible steps, accessibility feedback and focused pull requests are welcome.
+Run `python tests/browser.py` and `python tests/consoles.py` after [setting up the test browser](CONTRIBUTING.md#browser-test). Bug reports with reproducible steps, accessibility feedback and focused pull requests are welcome.

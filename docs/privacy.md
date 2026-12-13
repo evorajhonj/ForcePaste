@@ -1,22 +1,23 @@
 # Permissions and data flow
 
-## What can see my text?
+This page describes the 2.1 preview. See the [v2.0.0 notes](https://github.com/evorajhonj/ForcePaste/blob/v2.0.0/docs/privacy.md) for the older store release.
 
-- A clipboard action calls `navigator.clipboard.readText()` in the target tab. The service worker sends the text to the focused field using the browser's debugger interface. The destination website can process that text just as it can process manually typed text. Check the page and the focused field before use.
-- The popup stores named snippets in `chrome.storage.sync` alongside preferences and tutorial state. The browser may synchronize them with other devices. The selected popup tab is kept in `chrome.storage.local`. ForcePaste does not maintain a clipboard history.
-- The in-page quick menu requests snippets from the service worker, caches them in memory and displays names in the page DOM. The page may see these names. Delete snippets from the popup and refresh open tabs to clear their in-memory copies.
-- The popup requests Inter and Material Icons from Google Fonts. The extension has no ForcePaste backend or analytics endpoint.
+## Where does the text go?
 
-## Manifest V3 permissions in v2.0.0
+A clipboard action reads plain text in the focused frame. Ordinary fields receive text through the service worker and the browser debugger. Detected noVNC and xterm.js consoles receive individual keyboard events in the page. A web page can read and transmit inserted text, including to a remote guest. Verify the target first and never store credentials in snippets.
+
+Snippet names and contents are saved with browser sync storage alongside settings. Browser sync can copy them to other devices. The selected popup tab is local. Opening the quick menu's snippet list reads the saved entries into memory. Close the menu to discard that list. Context menus display snippet names. Delete entries in Snippets or use Help → Reset app to clear preferences and snippets. This does not erase text already entered on a destination page.
+
+The extension has no ForcePaste backend, clipboard history or analytics endpoint. Popup icons and styles are bundled locally.
+
+## Permissions
 
 | Permission | Purpose and limits |
 | --- | --- |
-| `storage` | Save snippets and preferences subject to browser storage quotas. |
-| `contextMenus` | Add actions to the right-click menu for editable fields. |
-| `debugger` | Attach to the target tab and call `Input.insertText`. This is a powerful permission. The browser may show a debugging notification or deny access when another debugger is attached. |
-| `scripting`, `activeTab` | Run the clipboard read in the target tab. The broader host permissions below also grant access. |
-| `clipboardRead` | Read text for clipboard actions. |
-| `clipboardWrite` | Requested by the store build, removed on the development branch. Snippet storage does not require clipboard writes. |
-| `<all_urls>`, `file:///*` | Enable the page menu, keyboard shortcuts and text entry on permitted pages. File access also requires browser opt-in. |
+| storage | Save preferences and snippets subject to browser storage quotas. |
+| contextMenus | Add commands to the right-click menu for editable fields. |
+| debugger | Attach to the target tab for ordinary field insertion. The browser may show a notification or deny access if another debugger is attached. |
+| clipboardRead | Read plain text on a clipboard action. Some frames or nonsecure pages restrict clipboard access. |
+| Content scripts on all URLs | Listen for the quick-menu shortcut in permitted frames, including embedded consoles. The browser restricts internal pages and requires opt-in for file URLs. |
 
-You can limit site access in the browser's extension details. The menu and text entry may stop working on excluded sites. For sensitive issues, follow [SECURITY.md](../SECURITY.md).
+You can limit site access from the browser's extension details. Excluded pages and frames cannot receive ForcePaste actions. Report privacy concerns [privately](../SECURITY.md).
