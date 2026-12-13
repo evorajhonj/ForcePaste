@@ -1,620 +1,269 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const typingSpeed = document.getElementById('typing-speed');
-    const minDelay = document.getElementById('min-delay');
-    const maxDelay = document.getElementById('max-delay');
-    const reset = document.getElementById('reset');
-    const speedDisplay = document.getElementById('speed-display');
-    const snippetName = document.getElementById('snippet-name');
-    const newSnippet = document.getElementById('new-snippet');
-    const addSnippet = document.getElementById('add-snippet');
-    const snippetList = document.getElementById('snippet-list');
-    const deleteAllSnippets = document.getElementById('delete-all-snippets');
-    const themeSwitch = document.getElementById('themeSwitch');
+'use strict';
 
-    // Modal elements
-    const modal = document.getElementById('confirmation-modal');
-    const modalTitle = document.getElementById('modal-title');
-    const modalMessage = document.getElementById('modal-message');
-    const modalCancel = document.getElementById('modal-cancel');
-    const modalConfirm = document.getElementById('modal-confirm');
+const $ = id => document.getElementById(id);
+const sync = chrome.storage.sync;
+const local = chrome.storage.local;
+const sliders = {
+  typingSpeed: $('typing-speed'),
+  minTypingSpeed: $('min-delay'),
+  maxTypingSpeed: $('max-delay'),
+};
+const { defaults, normalize } = ForcePasteSettings;
+let noticeTimer;
 
-    const defaultSettings = {
-        typingSpeed: 70,
-        minTypingSpeed: 30,
-        maxTypingSpeed: 300,
-        snippets: [],
-        theme: 'default'
-    };
+function notify(message) {
+  clearTimeout(noticeTimer);
+  const notice = $('feedback');
+  notice.textContent = message;
+  notice.className = 'notification';
+  notice.hidden = false;
+  noticeTimer = setTimeout(() => {
+    notice.hidden = true;
+    notice.className = '';
+  }, 2100);
+}
 
-    // Safe message sending with context validation
-    const sendMessageSafely = (message, callback) => {
-        try {
-            // Check if extension context is valid
-            if (!chrome.runtime || !chrome.runtime.id) {
-                console.warn('ForcePaste: Extension context invalidated');
-                if (callback) callback({ error: 'Extension context invalidated' });
-                showMessage('Extension was reloaded. Please close and reopen this popup.', 'warning');
-                return;
-            }
+function confirmChange(title, body, action) {
+  const dialog = $('confirmation-modal');
+  $('modal-title').textContent = title;
+  $('modal-message').textContent = body;
+  $('modal-confirm').textContent = action;
+  dialog.returnValue = '';
+  dialog.showModal();
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'confirm'), { once: true });
+  });
+}
 
-            chrome.runtime.sendMessage(message, response => {
-                if (chrome.runtime.lastError) {
-                    const errorMessage = chrome.runtime.lastError.message || 'Unknown error';
-                    console.warn('ForcePaste message error:', chrome.runtime.lastError);
-                    
-                    if (errorMessage.includes('Extension context invalidated')) {
-                        showMessage('Extension was reloaded. Please close and reopen this popup.', 'warning');
-                    }
-                    
-                    if (callback) callback({ error: chrome.runtime.lastError });
-                    return;
-                }
-                
-                if (callback) callback(response);
-            });
-        } catch (e) {
-            console.warn('ForcePaste: Error sending message', e);
-            if (callback) callback({ error: e.message });
-        }
-    };
+function setTheme(theme) {
+  const dark = theme === 'dark';
+  document.body.dataset.theme = dark ? 'dark' : 'light';
+  $('themeSwitch').querySelector('use').setAttribute('href', dark ? '#sun' : '#moon');
+  $('themeSwitch').setAttribute('aria-pressed', String(dark));
+}
 
-    // Theme Management
-    const initTheme = () => {
-        chrome.storage.sync.get({ theme: 'default' }, (items) => {
-            setTheme(items.theme);
-        });
-    };
+const tabs = [...document.querySelectorAll('[data-tab]')];
+function selectTab(id) {
+  if (!tabs.some(tab => tab.dataset.tab === id)) id = 'settings';
+  for (const tab of tabs) {
+    const selected = tab.dataset.tab === id;
+    tab.setAttribute('aria-pressed', String(selected));
+    $(tab.dataset.tab).hidden = !selected;
+  }
+}
 
-    const setTheme = (theme) => {
-        // Temporarily disable transitions to avoid flicker
-        document.body.classList.add('no-anim');
-        
-        // Set data-theme attribute
-        document.body.setAttribute('data-theme', theme);
-        
-        // Remove old classes if they exist (cleanup)
-        document.body.classList.remove('theme--dark', 'theme--default');
+const bars = [12, 22, 38, 25, 16, 34, 56, 44, 23, 35, 49, 31, 18, 26, 12];
+for (const height of bars) $('wave').append(document.createElement('i'));
 
-        requestAnimationFrame(() => {
-            // Allow layout to settle before re-enabling animations
-            document.body.classList.remove('no-anim');
-        });
-        chrome.storage.sync.set({ theme });
-    };
+function displaySettings(settings) {
+  for (const [key, input] of Object.entries(sliders)) {
+    input.value = settings[key];
+    const ratio = (input.valueAsNumber - Number(input.min)) / (input.max - input.min);
+    input.style.setProperty('--pct', ratio * 100 + '%');
+    input.setAttribute('aria-valuetext', input.value + (key === 'typingSpeed' ? ' WPM' : ' ms'));
+  }
+  $('speed-display').textContent = settings.typingSpeed;
+  $('min-value').textContent = settings.minTypingSpeed + ' ms';
+  $('max-value').textContent = settings.maxTypingSpeed + ' ms';
+  [...$('wave').children].forEach((bar, i) => {
+    bar.style.height = Math.round(bars[i] * (0.7 + settings.typingSpeed / 420)) + 'px';
+  });
+}
 
-    const toggleTheme = () => {
-        chrome.storage.sync.get({ theme: 'light' }, (items) => {
-            const newTheme = items.theme === 'dark' ? 'light' : 'dark';
-            setTheme(newTheme);
-            // Save the new theme to Chrome storage
-            chrome.storage.sync.set({ theme: newTheme });
-            showMessage(`Switched to ${newTheme} theme`, 'success');
-        });
-    };
+let saveTimer;
+let pendingSettings;
+let revision = 0;
+async function saveSettings() {
+  clearTimeout(saveTimer);
+  if (!pendingSettings) return;
+  const values = pendingSettings;
+  const ticket = revision;
+  pendingSettings = null;
+  try {
+    await sync.set(values);
+    if (ticket === revision) $('save-state').textContent = 'Saved';
+  } catch {
+    if (ticket !== revision) return;
+    $('save-state').textContent = 'Not saved';
+    $('save-state').className = 'error';
+    notify('Settings could not be saved. Try again.');
+  }
+}
 
-    // Custom confirmation modal
-    const showConfirmation = (title, message, onConfirm, confirmText = 'Delete') => {
-        return new Promise((resolve) => {
-            modalTitle.textContent = title;
-            modalMessage.textContent = message;
-            modalConfirm.textContent = confirmText;
+function queueSettings(values) {
+  revision++;
+  pendingSettings = normalize(values);
+  displaySettings(pendingSettings);
+  $('save-state').className = '';
+  $('save-state').textContent = 'Saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveSettings, 250);
+}
 
-            modal.classList.add('show');
+function snippetButton(action, index) {
+  const button = document.createElement('button');
+  button.className = 'icon';
+  button.dataset.action = action;
+  button.dataset.index = index;
+  button.title = action === 'edit' ? 'Edit snippet' : 'Delete snippet';
+  button.setAttribute('aria-label', button.title);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  use.setAttribute('href', action === 'edit' ? '#edit' : '#trash');
+  svg.append(use);
+  button.append(svg);
+  return button;
+}
 
-            const handleConfirm = () => {
-                modal.classList.remove('show');
-                cleanup();
-                resolve(true);
-            };
+let snippets = [];
+let editing = null;
 
-            const handleCancel = () => {
-                modal.classList.remove('show');
-                cleanup();
-                resolve(false);
-            };
+function renderSnippets(items) {
+  snippets = items;
+  const list = $('snippet-list');
+  list.replaceChildren();
+  $('count').textContent = items.length;
+  $('delete-all-snippets').hidden = items.length < 2;
+  if (!items.length) {
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = 'Your saved snippets will appear here.';
+    list.append(empty);
+  }
+  items.forEach((snippet, index) => {
+    const row = document.createElement('li');
+    row.className = 'snippet list-item';
+    const text = document.createElement('div');
+    const title = document.createElement('b');
+    title.className = 'list-item-title';
+    title.textContent = snippet.name;
+    const preview = document.createElement('small');
+    preview.className = 'list-item-subtitle';
+    preview.textContent = snippet.content;
+    text.append(title, preview);
+    row.append(text, snippetButton('edit', index), snippetButton('delete', index));
+    list.append(row);
+  });
+}
 
-            const cleanup = () => {
-                modalConfirm.removeEventListener('click', handleConfirm);
-                modalCancel.removeEventListener('click', handleCancel);
-                modal.removeEventListener('click', handleBackdropClick);
-            };
+function endEdit() {
+  editing = null;
+  $('snippet-form').reset();
+  $('add-snippet').textContent = '+ Add snippet';
+  $('cancel-edit').hidden = true;
+}
 
-            const handleBackdropClick = (e) => {
-                if (e.target === modal) {
-                    handleCancel();
-                }
-            };
-
-            modalConfirm.addEventListener('click', handleConfirm);
-            modalCancel.addEventListener('click', handleCancel);
-            modal.addEventListener('click', handleBackdropClick);
-        });
-    };
-
-    const updateSliderLabel = (slider, labelId) => {
-        const label = document.getElementById(labelId);
-        if (label) {
-            label.textContent = slider.value;
-        }
-    };
-
-    // Debounce function for auto-save
-    let saveTimeout = null;
-    const autoSave = () => {
-        if (saveTimeout) clearTimeout(saveTimeout);
-        saveTimeout = setTimeout(() => {
-            const options = {
-                typingSpeed: parseInt(typingSpeed.value, 10),
-                minTypingSpeed: parseInt(minDelay.value, 10),
-                maxTypingSpeed: parseInt(maxDelay.value, 10)
-            };
-            chrome.storage.sync.set(options, () => {
-                sendMessageSafely({ command: 'update-menu' });
-            });
-        }, 300);
-    };
-
-    // Update speed display and label, then auto-save
-    typingSpeed.addEventListener('input', () => {
-        updateSliderLabel(typingSpeed, 'typing-speed-label');
-        if (speedDisplay) speedDisplay.textContent = typingSpeed.value;
-        autoSave();
-    });
-    minDelay.addEventListener('input', () => {
-        updateSliderLabel(minDelay, 'min-delay-label');
-        autoSave();
-    });
-    maxDelay.addEventListener('input', () => {
-        updateSliderLabel(maxDelay, 'max-delay-label');
-        autoSave();
-    });
-
-    const restoreOptions = () => {
-        chrome.storage.sync.get(defaultSettings, (items) => {
-            typingSpeed.value = items.typingSpeed;
-            minDelay.value = items.minTypingSpeed;
-            maxDelay.value = items.maxTypingSpeed;
-            updateSliderLabel(typingSpeed, 'typing-speed-label');
-            updateSliderLabel(minDelay, 'min-delay-label');
-            updateSliderLabel(maxDelay, 'max-delay-label');
-            // Update the large speed display
-            if (speedDisplay) speedDisplay.textContent = items.typingSpeed;
-            loadSnippets(items.snippets);
-        });
-    };
-
-    const loadSnippets = (snippets) => {
-        snippetList.innerHTML = '';
-        
-        // Control visibility of delete all button
-        if (snippets.length >= 2) {
-            deleteAllSnippets.style.display = 'flex';
-        } else {
-            deleteAllSnippets.style.display = 'none';
-        }
-        
-        // Show all snippets in popup
-        snippets.forEach((snippet, index) => {
-            if (snippet && typeof snippet.name === 'string' && typeof snippet.content === 'string') {
-                const li = document.createElement('li');
-                li.className = 'list-item';
-
-                const preview = snippet.content.length > 25
-                    ? snippet.content.substring(0, 25) + '...'
-                    : snippet.content;
-
-                li.innerHTML = `
-                    <div class="list-item-content">
-                        <div class="list-item-title"></div>
-                        <div class="list-item-subtitle"></div>
-                    </div>
-                    <div class="list-item-actions">
-                        <button class="item-action-btn edit" data-index="${index}" data-action="edit" aria-label="Edit snippet" title="Edit">
-                            <span class="material-icons">edit</span>
-                        </button>
-                        <button class="item-action-btn delete" data-index="${index}" data-action="delete" aria-label="Delete snippet" title="Delete">
-                            <span class="material-icons">delete</span>
-                        </button>
-                    </div>
-                `;
-                li.querySelector('.list-item-title').textContent = snippet.name;
-                li.querySelector('.list-item-subtitle').textContent = preview;
-                snippetList.appendChild(li);
-            }
-        });
-
-        // Show message if no snippets
-        if (snippets.length === 0) {
-            const li = document.createElement('li');
-            li.className = 'empty-state';
-            li.innerHTML = `
-                <span class="material-icons">folder_open</span>
-                <span>No snippets yet</span>
-            `;
-            snippetList.appendChild(li);
-        }
-    };
-
-    const showMessage = (message, type = 'success') => {
-        // Remove any existing notifications
-        const existingNotifications = document.querySelectorAll('.notification');
-        existingNotifications.forEach(notification => {
-            notification.remove();
-        });
-
-        // Create notification container
-        const notification = document.createElement('div');
-        notification.className = `notification notification--${type}`;
-        
-        // Get appropriate icon for message type
-        const icons = {
-            success: 'check_circle',
-            error: 'error',
-            warning: 'warning',
-            info: 'info'
-        };
-        
-        const icon = icons[type] || icons.info;
-        
-        // Create notification content
-        notification.innerHTML = `
-            <div class="notification__content">
-                <div class="notification__icon">
-                    <span class="material-icons">${icon}</span>
-                </div>
-                <div class="notification__message"></div>
-                <button class="notification__close" aria-label="Close notification">
-                    <span class="material-icons">close</span>
-                </button>
-            </div>
-        `;
-        
-        notification.querySelector('.notification__message').textContent = message;
-        notification.setAttribute('role', type === 'error' ? 'alert' : 'status');
-
-        // Add to document
-        document.body.appendChild(notification);
-        
-        // Trigger animation
-        requestAnimationFrame(() => {
-            notification.classList.add('notification--show');
-        });
-        
-        // Add close functionality
-        const closeBtn = notification.querySelector('.notification__close');
-        closeBtn.addEventListener('click', () => {
-            hideNotification(notification);
-        });
-        
-        // Auto-hide after delay
-        const hideTimeout = setTimeout(() => {
-            hideNotification(notification);
-        }, type === 'error' ? 5000 : 3000);
-        
-        // Function to hide notification
-        function hideNotification(notificationElement) {
-            clearTimeout(hideTimeout);
-            notificationElement.classList.add('notification--hide');
-            setTimeout(() => {
-                if (notificationElement.parentNode) {
-                    notificationElement.remove();
-                }
-            }, 300);
-        }
-    };
-
-    const resetOptions = () => {
-        typingSpeed.value = defaultSettings.typingSpeed;
-        minDelay.value = defaultSettings.minTypingSpeed;
-        maxDelay.value = defaultSettings.maxTypingSpeed;
-        updateSliderLabel(typingSpeed, 'typing-speed-label');
-        updateSliderLabel(minDelay, 'min-delay-label');
-        updateSliderLabel(maxDelay, 'max-delay-label');
-        // Update speed display
-        if (speedDisplay) speedDisplay.textContent = defaultSettings.typingSpeed;
-        // Save the reset values
-        autoSave();
-        showMessage('Settings reset to defaults!', 'success');
-    };
-
-    // Show tutorial function
-    const showTutorial = async () => {
-        // Reset tutorial status and reload popup
-        if (typeof ForcePasteTutorial !== 'undefined') {
-            await ForcePasteTutorial.resetTutorial();
-            showMessage('Tutorial will start now...', 'info');
-            setTimeout(() => {
-                window.location.reload();
-            }, 1000);
-        } else {
-            showMessage('Tutorial not available', 'error');
-        }
-    };
-
-    // Show keyboard shortcuts section
-    const showKeyboardShortcuts = () => {
-        const shortcutsCard = document.getElementById('keyboard-shortcuts-card');
-        const mainContent = document.querySelector('.app-content');
-        
-        // Hide other cards and show shortcuts
-        const allCards = mainContent.querySelectorAll('.card');
-        allCards.forEach(card => {
-            if (card.id !== 'keyboard-shortcuts-card') {
-                card.style.display = 'none';
-            }
-        });
-        
-        shortcutsCard.style.display = 'block';
-        shortcutsCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-
-    // Show help menu with tutorial option
-    const showHelpMenu = () => {
-        const helpMenu = document.getElementById('help-menu');
-        if (helpMenu) helpMenu.classList.add('show');
-    };
-
-    const hideHelpMenu = () => {
-        const helpMenu = document.getElementById('help-menu');
-        if (helpMenu) helpMenu.classList.remove('show');
-    };
-
-    // Initialize Help Menu Listeners
-    const initHelpMenu = () => {
-        const helpBtn = document.getElementById('help-btn');
-        const helpMenu = document.getElementById('help-menu');
-        const closeHelpMenuBtn = document.getElementById('close-help-menu');
-        const startTutorialBtn = document.getElementById('start-tutorial');
-        const resetAppBtn = document.getElementById('reset-app');
-
-        if (helpBtn) {
-            helpBtn.addEventListener('click', showHelpMenu);
-        }
-
-        if (closeHelpMenuBtn) {
-            closeHelpMenuBtn.addEventListener('click', hideHelpMenu);
-        }
-
-        if (startTutorialBtn) {
-            startTutorialBtn.addEventListener('click', () => {
-                hideHelpMenu();
-                showTutorial();
-            });
-        }
-
-        if (resetAppBtn) {
-            resetAppBtn.addEventListener('click', () => {
-                hideHelpMenu();
-                showConfirmation('Reset Application', 'This will reset all settings and delete all snippets. Are you sure?', 'Reset').then((confirmed) => {
-                    if (confirmed) {
-                        chrome.storage.sync.clear(() => {
-                            showMessage('Application reset successfully', 'success');
-                            setTimeout(() => {
-                                window.location.reload();
-                            }, 1000);
-                        });
-                    }
-                });
-            });
-        }
-
-        // Close on click outside
-        if (helpMenu) {
-            helpMenu.addEventListener('click', (e) => {
-                if (e.target === helpMenu) {
-                    hideHelpMenu();
-                }
-            });
-        }
-    };
-
-    // Reset the snippet form to its default state
-    const resetSnippetForm = () => {
-        snippetName.value = '';
-        newSnippet.value = '';
-        addSnippet.innerHTML = '<span class="material-icons">add</span> Add Snippet';
-        addSnippet.classList.remove('edit-mode', 'btn-ghost');
-        addSnippet.classList.add('btn-primary');
-        delete addSnippet.dataset.editIndex;
-        
-        // Remove cancel button if it exists
-        const cancelBtn = document.getElementById('cancel-edit');
-        if (cancelBtn) {
-            cancelBtn.remove();
-        }
-    };
-
-    // Event Listeners
-    reset.addEventListener('click', resetOptions);
-    themeSwitch.addEventListener('click', toggleTheme);
-
-    // Keyboard shortcuts close button
-    const closeShortcuts = document.getElementById('close-shortcuts');
-    if (closeShortcuts) {
-        closeShortcuts.addEventListener('click', () => {
-            const shortcutsCard = document.getElementById('keyboard-shortcuts-card');
-            const mainContent = document.querySelector('.app-content');
-            
-            // Hide shortcuts card and show all other cards
-            shortcutsCard.style.display = 'none';
-            const allCards = mainContent.querySelectorAll('.card');
-            allCards.forEach(card => {
-                if (card.id !== 'keyboard-shortcuts-card') {
-                    card.style.display = 'block';
-                }
-            });
-        });
+let saving = false;
+async function storeSnippets(next, message) {
+  if (saving) return;
+  saving = true;
+  $('add-snippet').disabled = true;
+  try {
+    const current = await sync.get({ snippets: [] });
+    const changed = current.snippets.length !== snippets.length || snippets.some((item, i) =>
+      item.name !== current.snippets[i].name || item.content !== current.snippets[i].content);
+    if (changed) {
+      renderSnippets(current.snippets);
+      editing = null;
+      $('cancel-edit').hidden = true;
+      $('add-snippet').textContent = '+ Add snippet';
+      notify('Snippets changed elsewhere. Review before saving.');
+      return;
     }
+    await sync.set({ snippets: next });
+    renderSnippets(next);
+    endEdit();
+    notify(message);
+  } catch {
+    notify('Not saved. Check browser sync storage or shorten the snippet.');
+  } finally {
+    saving = false;
+    $('add-snippet').disabled = false;
+  }
+}
 
-    // Add or update snippet functionality
-    addSnippet.addEventListener('click', () => {
-        const name = snippetName.value.trim();
-        const content = newSnippet.value.trim();
+async function init() {
+  const [data, state] = await Promise.all([
+    sync.get({ ...defaults, theme: 'light', snippets: [] }),
+    local.get({ activeTab: 'settings' }),
+  ]);
+  setTheme(data.theme);
+  selectTab(state.activeTab);
+  displaySettings(normalize(data));
+  renderSnippets(data.snippets);
 
-        if (!name || !content) {
-            showMessage('Please enter both name and content', 'error');
-            return;
-        }
+  for (const tab of tabs) tab.onclick = () => {
+    selectTab(tab.dataset.tab);
+    local.set({ activeTab: tab.dataset.tab }).catch(() => notify('Tab preference not saved.'));
+  };
+  $('themeSwitch').onclick = () => {
+    const theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+    setTheme(theme);
+    sync.set({ theme }).catch(() => notify('Theme not saved.'));
+  };
 
-        chrome.storage.sync.get({ snippets: [] }, (items) => {
-            const snippets = items.snippets || [];
-            
-            // Check if we're in edit mode
-            if (addSnippet.classList.contains('edit-mode') && addSnippet.dataset.editIndex) {
-                const editIndex = parseInt(addSnippet.dataset.editIndex, 10);
-                if (!isNaN(editIndex) && editIndex >= 0 && editIndex < snippets.length) {
-                    // Update existing snippet
-                    snippets[editIndex] = { name, content };
-                    chrome.storage.sync.set({ snippets }, () => {
-                        loadSnippets(snippets);
-                        resetSnippetForm();
-                        showMessage('Snippet updated!', 'success');
-                        sendMessageSafely({ command: 'update-menu' });
-                    });
-                    return;
-                }
-            }
-            
-            // Add new snippet
-            snippets.push({ name, content });
-            chrome.storage.sync.set({ snippets }, () => {
-                loadSnippets(snippets);
-                resetSnippetForm();
-                showMessage('Snippet added!', 'success');
-                sendMessageSafely({ command: 'update-menu' });
-            });
-        });
-    });
-
-    // Handle snippet actions (edit or delete)
-    snippetList.addEventListener('click', (e) => {
-        const button = e.target.closest('[data-action]');
-        if (!button) return;
-
-        const action = button.getAttribute('data-action');
-        const index = parseInt(button.getAttribute('data-index'), 10);
-        if (isNaN(index)) return;
-
-        if (action === 'delete') {
-            showConfirmation('Delete Snippet', 'Are you sure you want to delete this snippet?').then((confirmed) => {
-                if (confirmed) {
-                    chrome.storage.sync.get({ snippets: [] }, (items) => {
-                        const snippets = items.snippets || [];
-                        snippets.splice(index, 1);
-                        chrome.storage.sync.set({ snippets }, () => {
-                            loadSnippets(snippets);
-                            showMessage('Snippet deleted!', 'success');
-                            sendMessageSafely({ command: 'update-menu' });
-                        });
-                    });
-                }
-            });
-        } else if (action === 'edit') {
-            // Edit snippet functionality
-            chrome.storage.sync.get({ snippets: [] }, (items) => {
-                const snippets = items.snippets || [];
-                const snippet = snippets[index];
-                
-                if (!snippet) return;
-
-                // Switch to snippets tab if not already there
-                const snippetsTab = document.querySelector('.tab-btn[data-tab="snippets"]');
-                if (snippetsTab && !snippetsTab.classList.contains('active')) {
-                    snippetsTab.click();
-                }
-                
-                // Load the snippet into the edit form
-                snippetName.value = snippet.name;
-                newSnippet.value = snippet.content;
-                
-                // Change the add button to update mode
-                addSnippet.innerHTML = '<span class="material-icons">save</span> Update';
-                addSnippet.classList.add('edit-mode');
-                addSnippet.classList.remove('btn-primary');
-                addSnippet.classList.add('btn-ghost');
-                addSnippet.dataset.editIndex = index;
-                
-                // Add a cancel button if it doesn't exist
-                if (!document.getElementById('cancel-edit')) {
-                    const cancelBtn = document.createElement('button');
-                    cancelBtn.id = 'cancel-edit';
-                    cancelBtn.className = 'btn btn-danger';
-                    cancelBtn.setAttribute('aria-label', 'Cancel edit');
-                    cancelBtn.innerHTML = '<span class="material-icons">close</span>';
-                    cancelBtn.style.marginLeft = '8px';
-                    addSnippet.parentNode.appendChild(cancelBtn);
-                    
-                    // Add event listener to cancel button
-                    cancelBtn.addEventListener('click', () => {
-                        resetSnippetForm();
-                        cancelBtn.remove();
-                    });
-                }
-                
-                // Scroll to form and focus
-                snippetName.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                snippetName.focus();
-                
-                showMessage('Editing snippet: ' + snippet.name, 'info');
-            });
-        }
-    });
-
-    // Delete all snippets
-    deleteAllSnippets.addEventListener('click', () => {
-        chrome.storage.sync.get({ snippets: [] }, (items) => {
-            const snippets = items.snippets || [];
-            if (snippets.length === 0) {
-                showMessage('No snippets to delete', 'error');
-                return;
-            }
-
-            showConfirmation('Delete All Snippets', 'Are you sure you want to delete all snippets?').then((confirmed) => {
-                if (confirmed) {
-                    chrome.storage.sync.set({ snippets: [] }, () => {
-                        loadSnippets([]);
-                        showMessage('All snippets deleted!', 'success');
-                        sendMessageSafely({ command: 'update-menu' });
-                    });
-                }
-            });
-        });
-    });
-
-    // ===== TAB NAVIGATION =====
-    const initTabs = () => {
-        const tabBtns = document.querySelectorAll('.tab');
-        const tabPanels = document.querySelectorAll('.panel');
-
-        tabBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const targetTab = btn.dataset.tab;
-                
-                // Update active states
-                tabBtns.forEach(b => b.classList.remove('active'));
-                tabPanels.forEach(p => p.classList.remove('active'));
-                
-                btn.classList.add('active');
-                document.getElementById(`panel-${targetTab}`).classList.add('active');
-                
-                // Save active tab to storage
-                chrome.storage.local.set({ activeTab: targetTab });
-            });
-        });
-
-        // Restore last active tab
-        chrome.storage.local.get({ activeTab: 'settings' }, (items) => {
-            const activeTab = items.activeTab;
-            const targetBtn = document.querySelector(`.tab[data-tab="${activeTab}"]`);
-            if (targetBtn) {
-                targetBtn.click();
-            }
-        });
+  for (const slider of Object.values(sliders)) {
+    slider.oninput = () => {
+      const values = Object.fromEntries(Object.entries(sliders).map(([key, input]) => [key, input.valueAsNumber]));
+      if (slider === sliders.maxTypingSpeed) {
+        values.minTypingSpeed = Math.min(values.minTypingSpeed, values.maxTypingSpeed);
+      }
+      queueSettings(values);
     };
+    slider.onchange = saveSettings;
+  }
+  window.addEventListener('pagehide', saveSettings);
+  $('reset').onclick = () => {
+    queueSettings(defaults);
+    saveSettings();
+  };
 
-    // Initialize everything
-    initTheme();
-    initTabs();
-    initHelpMenu();
-    restoreOptions();
-});
+  $('snippet-form').onsubmit = e => {
+    e.preventDefault();
+    const snippet = { name: $('snippet-name').value.trim(), content: $('new-snippet').value };
+    if (!snippet.name || !snippet.content.trim()) return notify('Enter a name and text.');
+    const next = snippets.slice();
+    next[editing ?? next.length] = snippet;
+    storeSnippets(next, editing == null ? 'Snippet saved' : 'Snippet updated');
+  };
+  $('cancel-edit').onclick = endEdit;
+  $('snippet-list').onclick = async e => {
+    const button = e.target.closest('button');
+    if (!button || saving) return;
+    const index = Number(button.dataset.index);
+    const item = snippets[index];
+    if (button.dataset.action === 'edit') {
+      editing = index;
+      $('snippet-name').value = item.name;
+      $('new-snippet').value = item.content;
+      $('add-snippet').textContent = 'Save changes';
+      $('cancel-edit').hidden = false;
+      $('snippet-name').focus();
+      notify('Editing snippet: ' + item.name);
+    } else if (await confirmChange('Delete snippet?', 'This removes the saved text from browser storage.', 'Delete')) {
+      storeSnippets(snippets.filter((_, i) => index !== i), 'Snippet deleted');
+    }
+  };
+  $('delete-all-snippets').onclick = async () => {
+    if (await confirmChange('Clear all snippets?', 'This cannot be undone.', 'Clear all')) {
+      storeSnippets([], 'All snippets cleared');
+    }
+  };
+
+  $('help-btn').onclick = () => $('help-menu').showModal();
+  $('close-help-menu').onclick = () => $('help-menu').close();
+  $('reset-app').onclick = async () => {
+    $('help-menu').close();
+    if (!await confirmChange('Reset ForcePaste?', 'All snippets and preferences will be deleted.', 'Reset')) return;
+    clearTimeout(saveTimer);
+    pendingSettings = null;
+    try {
+      await Promise.all([sync.clear(), local.remove('activeTab')]);
+      location.reload();
+    } catch {
+      notify('Reset failed. Reopen ForcePaste to check your settings.');
+    }
+  };
+}
+
+init().catch(() => notify('Could not load preferences. Reopen the popup.'));

@@ -12,14 +12,16 @@ EXTENSION = ROOT / "extension"
 
 def smoke_test(context, screenshots):
     worker = next(iter(context.service_workers), None) or context.wait_for_event("serviceworker")
-    worker.evaluate("chrome.storage.sync.set({ tutorialComplete: true, firstLaunch: false })")
+
     popup = context.new_page()
     popup.set_default_timeout(8000)
+    popup.set_viewport_size({"width": 376, "height": 600})
     popup.goto(worker.url.rsplit("/", 1)[0] + "/popup.html")
     expect(popup.locator("#speed-display")).to_have_text("70")
 
     def capture(name):
         if screenshots:
+            popup.mouse.move(0, 0)
             popup.evaluate("document.fonts.ready")
             popup.locator("body").screenshot(
                 path=ROOT / "docs" / f"{name}.png", animations="disabled"

@@ -1,161 +1,101 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ForcePaste</title>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ForcePaste</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="settings.js"></script>
+  <script defer src="popup.js"></script>
 </head>
-<body data-theme="light">
-    <div class="app">
-        <!-- Header Section -->
-        <header class="header">
-            <span class="app-title">ForcePaste</span>
-            <div class="header-actions">
-                <button id="help-btn" aria-label="Help" class="header-btn" title="Help">
-                    <span class="material-icons">help_outline</span>
-                </button>
-                <button id="themeSwitch" aria-label="Toggle theme" class="header-btn" title="Toggle theme">
-                    <span class="material-icons">dark_mode</span>
-                </button>
-                <button id="reset" aria-label="Reset typing settings" class="header-btn" title="Reset to Defaults">
-                    <span class="material-icons">refresh</span>
-                </button>
-            </div>
-        </header>
-
-        <!-- Speed Display -->
-        <div class="speed-display">
-            <span class="speed-value" id="speed-display">70</span>
-            <span class="speed-unit">WPM</span>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 2.75v.1"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M3 5v6h6M4 10a8 8 0 1 1 1 7"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 12-12q2-2 4 0t0 4L8 20l-5 1Zm10-10 4 4"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
+  </svg>
+  <header>
+    <img src="icon.png" width="34" height="34" alt="">
+    <h1>ForcePaste</h1>
+    <button id="themeSwitch" class="icon" aria-label="Toggle theme" title="Toggle theme"><svg><use href="#moon"/></svg></button>
+    <button id="help-btn" class="icon" aria-label="Help" title="Help"><svg><use href="#help"/></svg></button>
+  </header>
+  <nav aria-label="ForcePaste">
+    <button data-tab="settings" aria-pressed="true">Settings</button>
+    <button data-tab="snippets" aria-pressed="false">Snippets</button>
+    <button data-tab="shortcuts" aria-pressed="false">Shortcuts</button>
+  </nav>
+  <main>
+    <section id="settings">
+      <div class="meter">
+        <div class="eyebrow"><svg><use href="#bolt"/></svg>Typing speed</div>
+        <div class="speed"><strong id="speed-display">70</strong> WPM</div>
+        <div id="wave" aria-hidden="true"></div>
+        <input type="range" id="typing-speed" aria-label="Typing speed in words per minute" min="20" max="200" value="70">
+        <div class="ends"><span>20</span><span>200</span></div>
+      </div>
+      <div class="card delays">
+        <label for="min-delay">Minimum delay <span id="min-value"></span></label>
+        <input type="range" id="min-delay" min="10" max="200" value="30">
+        <label for="max-delay">Maximum delay <span id="max-value"></span></label>
+        <input type="range" id="max-delay" min="50" max="500" value="300">
+        <p>Extra time between characters, in milliseconds.</p>
+      </div>
+      <div class="foot">
+        <span id="save-state">Auto-save on</span>
+        <button id="reset"><svg><use href="#undo"/></svg>Reset speed &amp; delays</button>
+      </div>
+    </section>
+    <section id="snippets" hidden>
+      <form class="card" id="snippet-form">
+        <input id="snippet-name" aria-label="Snippet name" placeholder="Snippet name" maxlength="80" required>
+        <textarea id="new-snippet" aria-label="Snippet content" rows="3" placeholder="Text to insert…" required></textarea>
+        <div class="row">
+          <button type="button" id="cancel-edit" hidden>Cancel</button>
+          <button class="primary" id="add-snippet">+ Add snippet</button>
         </div>
-
-        <!-- Navigation Tabs -->
-        <nav class="tab-bar">
-            <button class="tab active" data-tab="settings">Settings</button>
-            <button class="tab" data-tab="snippets">Snippets</button>
-            <button class="tab" data-tab="shortcuts">Shortcuts</button>
-        </nav>
-
-        <!-- Content Area -->
-        <main class="content">
-            <!-- Settings Panel -->
-            <section class="panel active" id="panel-settings">
-                <div class="setting-item">
-                    <div class="setting-row">
-                        <span class="setting-label">Typing Speed</span>
-                        <span class="setting-value-text"><span id="typing-speed-label">70</span> WPM</span>
-                    </div>
-                    <input type="range" id="typing-speed" aria-label="Typing speed in words per minute" class="slider" min="20" max="200" value="70">
-                </div>
-
-                <div class="setting-item">
-                    <div class="setting-row">
-                        <span class="setting-label">Min Delay</span>
-                        <span class="setting-value-text"><span id="min-delay-label">30</span> ms</span>
-                    </div>
-                    <input type="range" id="min-delay" aria-label="Minimum delay in milliseconds" class="slider" min="10" max="200" value="30">
-                </div>
-
-                <div class="setting-item">
-                    <div class="setting-row">
-                        <span class="setting-label">Max Delay</span>
-                        <span class="setting-value-text"><span id="max-delay-label">300</span> ms</span>
-                    </div>
-                    <input type="range" id="max-delay" aria-label="Maximum delay in milliseconds" class="slider" min="50" max="500" value="300">
-                </div>
-            </section>
-
-            <!-- Snippets Panel -->
-            <section class="panel" id="panel-snippets">
-                <div class="snippet-form">
-                    <input type="text" id="snippet-name" aria-label="Snippet name" class="input" placeholder="Snippet name...">
-                    <textarea id="new-snippet" aria-label="Snippet content" class="input textarea" placeholder="Content..." rows="2"></textarea>
-                    <button id="add-snippet" class="btn-add">
-                        <span class="material-icons">add</span>
-                        Add Snippet
-                    </button>
-                </div>
-
-                <div class="section-header">
-                    <span class="section-title">Saved</span>
-                    <button id="delete-all-snippets" aria-label="Delete all snippets" class="btn-link danger" style="display: none;">
-                        <span class="material-icons">delete_sweep</span>
-                    </button>
-                </div>
-
-                <ul id="snippet-list" class="item-list">
-                    <li class="empty-state">
-                        <span class="material-icons">folder_open</span>
-                        <span>No snippets saved</span>
-                    </li>
-                </ul>
-            </section>
-
-            <!-- Shortcuts Panel -->
-            <section class="panel" id="panel-shortcuts">
-                <div class="section-header">
-                    <span class="section-title">Keyboard Shortcuts</span>
-                </div>
-
-                <div class="shortcut-item">
-                    <span class="shortcut-name">Quick Menu</span>
-                    <div class="shortcut-keys">
-                        <kbd>Alt</kbd><span>+</span><kbd>P</kbd>
-                    </div>
-                </div>
-
-                <div class="shortcut-item">
-                    <span class="shortcut-name">Start Typing</span>
-                    <div class="shortcut-keys">
-                        <kbd>Alt</kbd><span>+</span><kbd>Shift</kbd><span>+</span><kbd>S</kbd>
-                    </div>
-                </div>
-
-                <div class="tip-box">
-                    <span class="material-icons">lightbulb</span>
-                    <p>Press <strong>Alt+P</strong> on any page to open the quick action menu.</p>
-                </div>
-
-            </section>
-        </main>
-
-        <!-- Modals -->
-        <div id="confirmation-modal" class="modal-overlay">
-            <div class="modal">
-                <h3 id="modal-title">Confirm</h3>
-                <p id="modal-message">Are you sure?</p>
-                <div class="modal-actions">
-                    <button id="modal-cancel" class="modal-btn">Cancel</button>
-                    <button id="modal-confirm" class="modal-btn danger">Delete</button>
-                </div>
-            </div>
-        </div>
-
-        <div id="help-menu" class="modal-overlay">
-            <div class="modal">
-                <div class="modal-header">
-                    <h3>Help</h3>
-                    <button id="close-help-menu" aria-label="Close help" class="close-btn">
-                        <span class="material-icons">close</span>
-                    </button>
-                </div>
-                <div class="menu-items">
-                    <button id="start-tutorial" class="menu-item">
-                        <span class="material-icons">school</span>
-                        <span>Tutorial</span>
-                    </button>
-                    <button id="reset-app" class="menu-item danger">
-                        <span class="material-icons">restart_alt</span>
-                        <span>Reset App</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <script src="popup.js"></script>
-    <script src="tutorial.js"></script>
+      </form>
+      <div class="row library"><h2>Saved <span id="count"></span></h2><button id="delete-all-snippets" class="danger" hidden>Clear all</button></div>
+      <ul id="snippet-list" class="card"></ul>
+      <p>Snippets may sync across devices. Avoid sensitive text.</p>
+    </section>
+    <section id="shortcuts" hidden>
+      <div class="card keys">
+        <div>Quick menu <span><kbd>Alt</kbd> <kbd>P</kbd></span></div>
+        <div>Type clipboard <span><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd></span></div>
+        <div>Open popup <span><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>T</kbd></span></div>
+        <div>Stop typing <kbd>Esc</kbd></div>
+      </div>
+      <article class="card">
+        <h2>Using a Proxmox console?</h2>
+        <p>Click inside noVNC or xterm.js, then press <b>Alt + P</b>. Choose a snippet or type the clipboard.</p>
+        <p>Use one line of printable US keyboard text. Enter and Tab are never sent to a detected console.</p>
+      </article>
+      <p>Default shortcuts may differ. Check your browser’s extension shortcuts if a key is unavailable.</p>
+    </section>
+  </main>
+  <dialog id="help-menu" aria-labelledby="help-title">
+    <h2 id="help-title">Getting started</h2>
+    <ol>
+      <li>Copy some text, then focus the field you want to fill.</li>
+      <li>Press <b>Alt + P</b>. Choose <b>Start typing</b> for gradual entry or <b>Force paste</b> for faster entry.</li>
+      <li>Use the arrow keys and Enter to choose an action. Press <b>Esc</b> to cancel.</li>
+    </ol>
+    <p>For reusable text, open Snippets and save a short name and the text. Use the quick menu to insert it.</p>
+    <div class="row"><button id="reset-app" class="danger">Reset app</button><button class="primary" id="close-help-menu">Got it</button></div>
+  </dialog>
+  <dialog id="confirmation-modal" aria-labelledby="modal-title">
+    <h2 id="modal-title"></h2>
+    <p id="modal-message"></p>
+    <form method="dialog" class="row">
+      <button value="cancel" autofocus>Cancel</button>
+      <button class="primary danger-bg" value="confirm" id="modal-confirm">Delete</button>
+    </form>
+  </dialog>
+  <div id="feedback" role="status" hidden></div>
 </body>
 </html>
