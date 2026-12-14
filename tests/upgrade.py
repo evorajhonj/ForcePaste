@@ -23,10 +23,13 @@ def test_upgrade(browser):
     popup.locator('[data-action="edit"]').click()
     popup.locator("#new-snippet").fill("changed")
     popup.locator("#add-snippet").click()
-    expect(popup.locator(".list-item-subtitle")).to_have_text("changed")
+    expect(popup.locator("#new-snippet")).to_have_value("")
+    popup.locator('[data-action="edit"]').click()
+    expect(popup.locator("#new-snippet")).to_have_value("changed")
     assert worker.evaluate("chrome.storage.sync.get(null)") == remote
 
     with browser.expect_page() as opened:
+        popup.locator("#library-actions").click()
         popup.locator("#backups").click()
     backups = opened.value
     for button, expected in [("export", "changed"), ("recovery", OLD[0]["content"])]:

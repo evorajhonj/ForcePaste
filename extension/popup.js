@@ -138,10 +138,8 @@ function renderSnippets(items) {
     const title = document.createElement('b');
     title.className = 'list-item-title';
     title.textContent = snippet.name;
-    const preview = document.createElement('small');
-    preview.className = 'list-item-subtitle';
-    preview.textContent = snippet.content;
-    text.append(title, preview);
+    title.title = snippet.name;
+    text.append(title);
     row.append(text, snippetButton('edit', index), snippetButton('delete', index));
     list.append(row);
   });
@@ -151,7 +149,7 @@ function endEdit() {
   editing = null;
   $('snippet-form').reset();
   refreshEditor();
-  $('add-snippet').textContent = '+ Add snippet';
+  $('add-snippet').textContent = 'Add snippet';
   $('cancel-edit').hidden = true;
 }
 
@@ -263,13 +261,17 @@ async function init() {
     }
   };
   $('delete-all-snippets').onclick = async () => {
+    $('library-menu').hidePopover();
     const ids = snippets.map(item => item.id);
     if (await confirmChange('Clear all snippets?', 'This removes all listed snippets. Export a backup first.', 'Clear all')) {
       storeSnippets({ op: 'delete', ids }, 'All snippets cleared');
     }
   };
 
-  $('backups').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('backup.html') });
+  $('backups').onclick = () => {
+    $('library-menu').hidePopover();
+    chrome.tabs.create({ url: chrome.runtime.getURL('backup.html') });
+  };
   $('reset-app').onclick = async () => {
     $('help-menu').close();
     if (!await confirmChange('Reset preferences?', 'Your snippets and backups will not be changed.', 'Reset')) return;

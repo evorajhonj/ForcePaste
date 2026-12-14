@@ -96,7 +96,9 @@ def smoke_test(context, screenshots):
     capture("snippets")
     popup.locator("#new-snippet").fill("Ready for review.")
     popup.locator("#add-snippet").click()
-    expect(popup.locator(".list-item-subtitle")).to_have_text("Ready for review.")
+    expect(editor).to_have_value("")
+    popup.locator('[data-action="edit"]').click()
+    expect(editor).to_have_value("Ready for review.")
     popup.locator('[data-action="delete"]').click()
     popup.locator("#modal-confirm").click()
     expect(popup.locator(".list-item")).to_have_count(0)
@@ -118,8 +120,8 @@ def smoke_test(context, screenshots):
     popup.get_by_role("textbox", name="Snippet content").fill("<div>OK</div>")
     popup.locator("#add-snippet").click()
     expect(popup.locator(".list-item-title")).to_have_text("<b>Example</b>")
-    expect(popup.locator(".list-item-subtitle")).to_have_text("<div>OK</div>")
     popup.get_by_role("button", name="Edit snippet").click()
+    expect(editor).to_have_value("<div>OK</div>")
     expect(popup.get_by_role("status")).to_contain_text("Editing snippet: <b>Example</b>")
 
     # Serve an in-memory fixture, not an external website or the system clipboard.

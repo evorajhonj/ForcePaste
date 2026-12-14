@@ -60,16 +60,25 @@
           <textarea id="new-snippet" aria-label="Snippet content" aria-describedby="editor-hint"
             wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Paste text or code…" required></textarea>
         </div>
-        <div id="editor-hint">Tab to indent · Esc then Tab to leave · Ctrl+Enter to save</div>
+        <div id="editor-hint" hidden>Tab to indent · Esc then Tab to leave · Ctrl+Enter to save</div>
         <div class="row">
           <button type="button" id="cancel-edit" hidden>Cancel</button>
-          <button class="primary" id="add-snippet">+ Add snippet</button>
+          <button class="primary" id="add-snippet">Add snippet</button>
         </div>
       </form>
-      <div class="row library"><h2>Saved <span id="count"></span></h2><button id="backups">Backups</button><button id="delete-all-snippets" class="danger" hidden>Clear all</button></div>
-      <ul id="snippet-list" class="card"></ul>
-      <label class="sync-option"><span>Browser sync</span><input type="checkbox" id="browser-sync"></label>
-      <p id="sync-state">Loading snippets…</p>
+      <div class="row library">
+        <h2>Saved <span id="count"></span></h2>
+        <button id="library-actions" popovertarget="library-menu" aria-label="Snippet actions" title="Backups and snippet actions">•••</button>
+      </div>
+      <div id="library-menu" popover>
+        <button id="backups">Backups</button>
+        <button id="delete-all-snippets" class="danger" hidden>Clear all</button>
+      </div>
+      <ul id="snippet-list" aria-label="Saved snippets"></ul>
+      <label class="sync-option">
+        <span><b>Browser sync</b><span id="sync-state">Loading snippets…</span></span>
+        <input type="checkbox" role="switch" id="browser-sync" aria-label="Browser sync" aria-describedby="sync-state">
+      </label>
     </section>
     <section id="shortcuts" hidden>
       <div class="card keys">
@@ -114,7 +123,7 @@
       <p><b>Proxmox:</b> click inside the console. Check that Alt + P shows noVNC or xterm. Use one line of printable US keyboard text.</p>
     </section>
     <section class="tour-step" hidden>
-      <p>Open <b>Snippets → Backups</b> to export JSON or merge a backup without replacing existing entries.</p>
+      <p>Open <b>Snippets → ••• → Backups</b> to export JSON or merge a backup without replacing existing entries.</p>
       <p>Turn off <b>Browser sync</b> to pause snippet updates here. Existing copies stay on other devices. Keep passwords out of snippets.</p>
     </section>
     <div class="row">
