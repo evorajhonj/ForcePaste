@@ -10,7 +10,7 @@ For a bug, [open an issue](https://github.com/evorajhonj/ForcePaste/issues/new) 
 
 ## Storage tests
 
-Run `node --test tests/library.test.js` with Node 20+ for independent storage replicas, legacy migration, import, quota failures and offline edits. After setting up Playwright below, run `python tests/upgrade.py` for a Chromium profile seeded with sample legacy snippets. This is not a live multi-device sync test.
+Run `node --test tests/library.test.js tests/tips.test.js` with Node 20+ for independent storage replicas, legacy migration, import, quota failures, offline edits and tip rotation. After setting up Playwright below, run `python tests/upgrade.py` for a Chromium profile seeded with sample legacy snippets. This is not a live multi-device sync test.
 
 ## Browser test
 
@@ -22,7 +22,7 @@ python -m playwright install chromium
 python tests/browser.py
 ```
 
-The test loads the unpacked extension in a temporary profile, checks settings persistence, theme switching, snippet creation, editing and deletion, then opens and dismisses the quick menu on a simulated page. It does not read your clipboard. Pass `--screenshots` to refresh the two README images using sample data.
+The test loads the unpacked extension in a temporary profile, checks settings persistence, theme switching, snippet creation, editing and deletion, then opens and dismisses the quick menu on a simulated page. It does not read your clipboard. Pass `--screenshots` to refresh the README images using sample data.
 
 ### Console integration test
 

@@ -23,7 +23,7 @@ The [Chrome Web Store](https://chromewebstore.google.com/detail/forcepaste-smart
   <img src="docs/snippets.png" width="280" alt="Dark theme: editing a multiline code snippet">
 </p>
 
-**Version 2.2 preview:** The screenshots and console controls here describe the [development build](#run-from-source). Installing the older store release will not enable them.
+**Version 2.2.0:** Check your installed version on the extensions page. Older store versions do not include the redesigned popup, console controls or backups.
 
 ## Try it
 
@@ -45,14 +45,14 @@ Check `chrome://extensions/shortcuts` or `edge://extensions/shortcuts` if a brow
 
 - **Edit:** Use Tab or Shift+Tab for indentation, Esc then Tab to leave the editor, and Ctrl+Enter to save. In ordinary editors, Paste snippet preserves code formatting best.
 - **Sync:** Browser sync is on by default for snippets. Switch it off to pause updates on this profile. Switching it back on merges changes. Concurrent edits are kept as separate entries. If sync is pending, your local copy remains available; export JSON before removing or moving the extension.
-- **Transfer:** Use **Snippets → Backups** to export JSON, download the original pre-upgrade copy when available, or merge a file. Imports skip exact matches and retain different text with the same name. Use JSON to move between Chrome and Edge. Keep these plain-text files private.
-- **Practice:** Open **Help → Quick tour** to try searching sample snippets without using your clipboard.
+- **Transfer:** Use **Snippets → ••• → Backups** to export JSON, download the original pre-upgrade copy when available, or merge a file. Imports skip exact matches and retain different text with the same name. Use JSON to move between Chrome and Edge. Keep these plain-text files private.
+- **Practice:** Open **Help (?)** to search sample snippets without using your clipboard. Open **Shortcuts** for a random tip or click **Next tip** to browse all 50.
 
 <img src="docs/quick-menu.png" width="280" alt="Alt+P quick menu with typing, paste and snippet commands">
 
-## Proxmox consoles (preview)
+## Proxmox consoles
 
-1. Load the development build and refresh your Proxmox page. Click **inside the VM or shell**, not the surrounding toolbar.
+1. Refresh your Proxmox page after installing the update. Click **inside the VM or shell**, not the surrounding toolbar.
 2. Press **Alt+P**. The menu should show **noVNC** or **xterm**. If it does not, stop and check the console type and extension site access.
 3. First try a harmless saved snippet such as **Hello!** in a scratch text editor. Choose **Paste snippet** for faster input or **Type snippet** for the configured speed. Press **Esc** to stop.
 4. For clipboard input choose **Force paste** or **Start typing**. If the browser blocks clipboard access, check the HTTPS connection and permissions or use a saved snippet.
@@ -75,8 +75,8 @@ The [v2.0.0 tag](https://github.com/evorajhonj/ForcePaste/tree/v2.0.0) preserves
 ## Permissions and privacy
 
 - **Clipboard and text entry.** A clipboard action reads plain text in the active tab. The browser may display a debugging banner while ForcePaste uses the debugger API to insert text. Check the focused field before starting: its page can read inserted text.
-- **Storage.** Snippets are saved locally first. Browser sync may copy snippets and preferences between devices. The selected popup tab uses local storage. Do not save passwords, tokens or other secrets as snippets.
-- **Page access.** The quick menu runs in permitted frames. The popup uses local icons and system fonts. ForcePaste does not require a ForcePaste account.
+- **Storage.** Snippets are saved locally first. Browser sync may copy snippets and preferences between devices. The selected popup tab and tip history stay on the device. Do not save passwords, tokens or other secrets as snippets.
+- **Page access.** The quick menu runs in permitted frames. The popup bundles its icons and [Inter font](extension/fonts/OFL.txt) locally. ForcePaste does not require a ForcePaste account.
 
 See [permissions and data flow](docs/privacy.md) and [private reporting instructions](SECURITY.md).
 
@@ -84,4 +84,4 @@ See [permissions and data flow](docs/privacy.md) and [private reporting instruct
 
 The [service worker](extension/background.js) handles commands, text entry and context menus. The [content script](extension/content.js) provides the quick menu. The [console adapter](extension/console.js) handles keyboard events. The [popup](extension/popup.js) manages settings, snippets and help.
 
-Run `node --test tests/library.test.js`, `python tests/upgrade.py`, `python tests/browser.py` and `python tests/consoles.py` after [setting up the test browser](CONTRIBUTING.md#browser-test). Bug reports with reproducible steps, accessibility feedback and focused pull requests are welcome.
+Run `node --test tests/library.test.js tests/tips.test.js`, `python tests/upgrade.py`, `python tests/browser.py` and `python tests/consoles.py` after [setting up the test browser](CONTRIBUTING.md#browser-test). Bug reports with reproducible steps, accessibility feedback and focused pull requests are welcome.

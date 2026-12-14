@@ -13,7 +13,7 @@
 <body>
 <main>
     <h1>ForcePaste privacy and permissions</h1>
-    <p>Updated December 13, 2026 · Development build</p>
+    <p>Updated December 14, 2026 · Version 2.2.0</p>
     <p>ForcePaste does not require an account or operate a server for clipboard text or snippets.
        Your browser and the destination page can still process text as described below.</p>
 
@@ -35,13 +35,14 @@
     <h2>Storage and deletion</h2>
     <p>Snippets are stored locally first. Browser sync is enabled by default for snippets and may copy
        them to other devices. Disabling snippet sync pauses updates on this profile. It does not delete
-       existing copies. Re-enabling it merges changes. Preferences still use browser sync.</p>
+       existing copies. Re-enabling it merges changes. Preferences still use browser sync.
+       The active tab and numbers of tips already shown stay on this device.</p>
     <p>An in-place upgrade retains the original synced snippet array and a local recovery copy.
        Removing entries does not delete those backups, downloaded files or text already sent to pages.
        Reset preferences leaves snippets intact. JSON exports contain plain text. Avoid storing secrets.</p>
 
     <h2>External requests</h2>
-    <p>The popup uses system fonts and bundled icons. ForcePaste has no analytics endpoint.</p>
+    <p>The popup loads its icons and Inter font locally. ForcePaste has no analytics endpoint.</p>
 
     <h2>Contact</h2>
     <p>Send privacy questions to <a href="mailto:evorajhonj@gmail.com">evorajhonj@gmail.com</a>.
