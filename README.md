@@ -1,87 +1,132 @@
 <p align="center">
-  <img src="extension/icon.png" width="80" alt="">
+  <img src="docs/forcepaste.png" width="100%" alt="ForcePaste for Chrome and Edge. The Alt+P menu filters saved snippets as you type.">
 </p>
-
-<h1 align="center">ForcePaste</h1>
-
-<p align="center">Type clipboard text at your own pace or insert a saved snippet in one step.</p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/forcepaste-smart-clipboar/oadegkkobjpolcdokpcnlbfhlffiekii"><strong>Install from the Chrome Web Store</strong></a> ·
-  <a href="https://github.com/evorajhonj/ForcePaste/releases/tag/v2.0.0">v2.0.0 source</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a> ·
-  <a href="LICENSE">MIT license</a>
+  <a href="https://github.com/evorajhonj/ForcePaste/releases/latest"><img alt="Latest GitHub release" src="https://img.shields.io/github/v/release/evorajhonj/ForcePaste?label=release&amp;labelColor=252449&amp;color=7045e8"></a>
+  <a href="https://github.com/evorajhonj/ForcePaste/releases"><img alt="Total GitHub release asset downloads" src="https://img.shields.io/github/downloads/evorajhonj/ForcePaste/total?label=GitHub%20downloads&amp;labelColor=252449&amp;color=087e75"></a>
+  <a href="https://github.com/evorajhonj/ForcePaste/releases/latest"><img alt="Downloads of the latest GitHub release" src="https://img.shields.io/github/downloads/evorajhonj/ForcePaste/latest/total?label=latest%20downloads&amp;labelColor=252449&amp;color=2463c8"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/evorajhonj/ForcePaste?labelColor=252449&amp;color=7144c9"></a>
 </p>
-
-ForcePaste is a Manifest V3 extension for Chrome and Edge. If you repeatedly type the same reply, save it once in **Snippets** and insert it from the right-click menu. For longer text, adjust the typing speed and pauses in **Settings**.
-
-The [Chrome Web Store](https://chromewebstore.google.com/detail/forcepaste-smart-clipboar/oadegkkobjpolcdokpcnlbfhlffiekii) reported **9K users** on December 13, 2026. This is an approximate store user count, not a download count.
 
 <p align="center">
-  <img src="docs/settings.png" width="280" alt="Light theme: 70 WPM, 30 ms minimum delay and 300 ms maximum delay">
-  &nbsp;
-  <img src="docs/snippets.png" width="280" alt="Dark theme: editing a multiline code snippet">
+  <a href="https://chromewebstore.google.com/detail/forcepaste-smart-clipboar/oadegkkobjpolcdokpcnlbfhlffiekii"><strong>Install from the Chrome Web Store</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/evorajhonj/ForcePaste/releases/download/v2.2.0/ForcePaste-v2.2.0.zip"><strong>Download v2.2.0 ZIP</strong></a>
+  &nbsp; · &nbsp;
+  <a href="https://github.com/evorajhonj/ForcePaste/releases/tag/v2.2.0">Release notes</a>
 </p>
 
-**Version 2.2.0:** Check your installed version on the extensions page. Older store versions do not include the redesigned popup, console controls or backups.
+**ForcePaste** types plain text from your clipboard into the focused field. If a form ignores a normal paste, click the field and press <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>. Press <kbd>Esc</kbd> to stop.
 
-## Try it
+For text you use every day, save a snippet instead. You can insert it without replacing whatever you just copied.
 
-1. Open the extension, select **Snippets**, and save a name and some non-sensitive text.
-2. Focus a text field on a page where you have permission to use text automation.
-3. Right-click and choose **Paste from Snippets** for instant insertion or **Type Snippet** for gradual entry. Choose **Stop Typing** to interrupt it.
+## Try it with a meeting follow-up
 
-| Default shortcut | Action |
-| --- | --- |
-| `Alt+Shift+S` | Start typing the current clipboard text |
-| `Alt+Shift+T` | Open the extension popup |
-| `Alt+P` | Search by snippet name, then `Enter` to paste or `Shift+Enter` to type |
+1. Open **ForcePaste → Snippets**. Name a snippet **Meeting follow-up** and save this text:
 
-Check `chrome://extensions/shortcuts` or `edge://extensions/shortcuts` if a browser command is unassigned. The page script handles `Alt+P` separately. Browser settings pages, web stores and some custom editors may not work. Access to local files is optional and requires enabling **Allow access to file URLs**.
+   > Thanks for your time today. I’ll send the notes and next steps this afternoon.
 
-## Snippets and backups
+2. Click in a draft email. Press <kbd>Alt</kbd> + <kbd>P</kbd> and type `meet`. The search stays in the menu, out of your draft.
+3. Select the match with the arrow keys. Press <kbd>Enter</kbd> to paste the reply at once, or <kbd>Shift</kbd> + <kbd>Enter</kbd> to type it gradually.
 
-**Keep your existing installation.** An in-place update in the same profile and extension ID copies the original snippet list to local recovery storage before importing it. A separate unpacked installation usually has a different ID and cannot see the store version’s data. Do not uninstall the old copy before verifying your backup.
+To practice without saving anything, open **Help (?)** in the popup. The tutorial uses sample snippets and never reads your clipboard.
 
-- **Edit:** Use Tab or Shift+Tab for indentation, Esc then Tab to leave the editor, and Ctrl+Enter to save. In ordinary editors, Paste snippet preserves code formatting best.
-- **Sync:** Browser sync is on by default for snippets. Switch it off to pause updates on this profile. Switching it back on merges changes. Concurrent edits are kept as separate entries. If sync is pending, your local copy remains available; export JSON before removing or moving the extension.
-- **Transfer:** Use **Snippets → ••• → Backups** to export JSON, download the original pre-upgrade copy when available, or merge a file. Imports skip exact matches and retain different text with the same name. Use JSON to move between Chrome and Edge. Keep these plain-text files private.
-- **Practice:** Open **Help (?)** to search sample snippets without using your clipboard. Open **Shortcuts** for a random tip or click **Next tip** to browse all 50.
+<p align="center">
+  <img src="docs/settings.png" width="42%" alt="Settings in light mode, with the default 70 WPM and 30–300 millisecond delays">
+  &nbsp;&nbsp;
+  <img src="docs/snippets.png" width="42%" alt="Editing a three-line JavaScript snippet in dark mode, with browser sync enabled">
+</p>
 
-<img src="docs/quick-menu.png" width="280" alt="Alt+P quick menu with typing, paste and snippet commands">
+## Keyboard reference
 
-## Proxmox consoles
+| Where | Keys | Action |
+| :--- | :--- | :--- |
+| On a page | <kbd>Alt</kbd> + <kbd>P</kbd> | Open or close the quick menu |
+| On a page | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Type the clipboard into the focused field |
+| In the browser | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | Open the popup |
+| While typing | <kbd>Esc</kbd> | Stop and leave the text already entered |
+| In snippet search | <kbd>Esc</kbd> | Go back to the action list |
+| In the editor | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | Indent or outdent the selected lines |
+| In the editor | <kbd>Ctrl</kbd> + <kbd>Enter</kbd> | Save the snippet (⌘ + Enter on macOS) |
+| In the editor | <kbd>Esc</kbd> then <kbd>Tab</kbd> | Move focus out of the editor |
 
-1. Refresh your Proxmox page after installing the update. Click **inside the VM or shell**, not the surrounding toolbar.
-2. Press **Alt+P**. The menu should show **noVNC** or **xterm**. If it does not, stop and check the console type and extension site access.
-3. First try a harmless saved snippet such as **Hello!** in a scratch text editor. Choose **Paste snippet** for faster input or **Type snippet** for the configured speed. Press **Esc** to stop.
-4. For clipboard input choose **Force paste** or **Start typing**. If the browser blocks clipboard access, check the HTTPS connection and permissions or use a saved snippet.
+Right-click an editable field for the clipboard and snippet commands. Open **Shortcuts** in the popup for a reference card and 50 rotating tips.
 
-Console mode sends individual key events, not a single text insertion. It accepts one line of printable US keyboard characters. Tabs, line breaks and unsupported characters cancel the entire operation before any text is sent. Check the guest keyboard layout if symbols differ. The VM receives the characters you type; review them before pressing Enter yourself.
+**Typing code?** Use **Paste snippet** first. Some editors add indentation after every newline when they receive text one character at a time. For fields that need slower input, set the speed between 20 and 200 WPM in **Settings** and adjust the pauses between characters.
 
-Tested with the noVNC 1.7.0 keyboard handler and xterm.js 6.0.0 in Chromium frames. This is not an end-to-end Proxmox VM test. Native SPICE clients are outside the browser extension.
+## Install or update
 
-## Run from source
+| Channel | What you get |
+| :--- | :--- |
+| [Chrome Web Store](https://chromewebstore.google.com/detail/forcepaste-smart-clipboar/oadegkkobjpolcdokpcnlbfhlffiekii) | Automatic updates through the store. **9K users** as of December 14, 2026. |
+| [GitHub releases](https://github.com/evorajhonj/ForcePaste/releases) | A ZIP you install and update manually. The download counters above track GitHub release files, not store installations. |
+
+> [!IMPORTANT]
+> **Already using the store version?** Keep it installed. Updating in place preserves access to your snippets. Loading a ZIP separately usually creates a different extension ID with its own storage. An empty library in that copy does not mean the original snippets were deleted.
+
+<details>
+<summary><strong>Install the GitHub ZIP in Chrome or Edge</strong></summary>
+
+1. Download [ForcePaste-v2.2.0.zip](https://github.com/evorajhonj/ForcePaste/releases/download/v2.2.0/ForcePaste-v2.2.0.zip) under **Assets** and extract it into a folder you’ll keep.
+2. Open `chrome://extensions` or `edge://extensions`. Turn on **Developer mode**.
+3. Choose **Load unpacked** and select the extracted folder containing `manifest.json`. Reload any tabs that were open before installation.
+
+Compare the ZIP’s SHA-256 checksum with the one in the [release notes](https://github.com/evorajhonj/ForcePaste/releases/tag/v2.2.0) before loading it. If you downloaded GitHub’s **Source code** archive instead, select the `extension/` subfolder. Use a separate browser profile when testing alongside the store version.
+
+</details>
+
+### Sync, backups and moving between browsers
+
+ForcePaste saves snippets locally first. **Browser sync** is on by default and uses your browser’s sync settings. Turning it off pauses snippet updates on this profile without deleting copies on other devices. If you edit the same snippet on two devices while offline, both versions are kept when they merge.
+
+**To move from Chrome to Edge**, open **Snippets → ••• → Backups → Export JSON** in Chrome. In Edge, open **Backups**, choose the file and select **Merge snippets**. Exact matches are skipped. Two snippets with the same name but different text are kept side by side.
+
+When upgrading from the old snippet format, ForcePaste saves a local recovery copy before importing. Look for **Download pre-upgrade copy** in **Backups**. JSON exports are plain text, so keep them private.
+
+## Troubleshooting
+
+<details>
+<summary><strong>Alt + P does nothing</strong></summary>
+
+Refresh the page after installing or updating. Check that ForcePaste has access to the site. Browser settings pages, extension stores and some custom editors restrict input. For local HTML files, enable **Allow access to file URLs** in the extension details.
+
+You can reassign the two browser commands at `chrome://extensions/shortcuts` or `edge://extensions/shortcuts`. The page script handles **Alt + P** separately.
+
+</details>
+
+<details>
+<summary><strong>Typing into a Proxmox console</strong></summary>
+
+Click inside the VM display or shell, not the surrounding toolbar. Press **Alt + P** and look for **noVNC** or **xterm** in the menu. If neither appears, check the console type and site access before continuing.
+
+Try `Hello!` in a scratch editor first. Console mode accepts one line of printable US keyboard characters. A tab, line break or unsupported character cancels the entire operation. Review the text and press Enter yourself. If punctuation comes out wrong, compare the guest keyboard layout with the US layout.
+
+The [console tests](tests/consoles.py) run noVNC 1.7.0 and xterm.js 6.0.0 in Chromium frames, not a live Proxmox VM. Native SPICE clients are outside the browser.
+
+</details>
+
+<details>
+<summary><strong>Why does Chrome say ForcePaste is debugging this tab?</strong></summary>
+
+ForcePaste uses the browser debugger API to insert text into ordinary editable fields. Chrome may show a banner during entry. Detected web consoles receive individual keyboard events instead.
+
+Clipboard commands read plain text when you invoke them. ForcePaste keeps no clipboard history and runs no analytics service. The destination page can read what you insert. Keep passwords and tokens out of snippets.
+
+[Permissions and data flow](docs/privacy.md) · [Report a security issue privately](SECURITY.md)
+
+</details>
+
+## Development
 
 ```sh
 git clone https://github.com/evorajhonj/ForcePaste.git
 cd ForcePaste
+node --test tests/library.test.js tests/tips.test.js
 ```
 
-Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the [`extension/` directory](extension), not the repository root. No build step or developer account is required. Use a fresh profile to avoid shortcut conflicts with the store version.
+Load [`extension/`](extension/) unpacked. There’s no build step. The [content script](extension/content.js) owns the quick menu, the [service worker](extension/background.js) routes commands, and the [library](extension/library.js) handles migration, merge conflicts and recovery.
 
-The [v2.0.0 tag](https://github.com/evorajhonj/ForcePaste/tree/v2.0.0) preserves the December 2025 store release. Its scripts, HTML, styles and icon were verified against the installed package. The developer manifest omits the store key and update URL. See the [changelog](CHANGELOG.md) for differences on `main`.
+See [Contributing](CONTRIBUTING.md#browser-test) for the browser test setup. The tests use disposable profiles and sample text. When [reporting a bug](https://github.com/evorajhonj/ForcePaste/issues/new), include the browser version, the kind of field or console and a short example that reproduces it. Leave out private URLs and clipboard contents.
 
-## Permissions and privacy
-
-- **Clipboard and text entry.** A clipboard action reads plain text in the active tab. The browser may display a debugging banner while ForcePaste uses the debugger API to insert text. Check the focused field before starting: its page can read inserted text.
-- **Storage.** Snippets are saved locally first. Browser sync may copy snippets and preferences between devices. The selected popup tab and tip history stay on the device. Do not save passwords, tokens or other secrets as snippets.
-- **Page access.** The quick menu runs in permitted frames. The popup bundles its icons and [Inter font](extension/fonts/OFL.txt) locally. ForcePaste does not require a ForcePaste account.
-
-See [permissions and data flow](docs/privacy.md) and [private reporting instructions](SECURITY.md).
-
-## Development
-
-The [service worker](extension/background.js) handles commands, text entry and context menus. The [content script](extension/content.js) provides the quick menu. The [console adapter](extension/console.js) handles keyboard events. The [popup](extension/popup.js) manages settings, snippets and help.
-
-Run `node --test tests/library.test.js tests/tips.test.js`, `python tests/upgrade.py`, `python tests/browser.py` and `python tests/consoles.py` after [setting up the test browser](CONTRIBUTING.md#browser-test). Bug reports with reproducible steps, accessibility feedback and focused pull requests are welcome.
+[Changelog](CHANGELOG.md) · [Privacy](docs/privacy.md) · [Security](SECURITY.md) · [MIT license](LICENSE) · [Inter font license](extension/fonts/OFL.txt)
