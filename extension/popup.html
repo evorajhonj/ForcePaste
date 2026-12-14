@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="settings.js"></script>
   <script defer src="editor.js"></script>
+  <script defer src="tips.js"></script>
   <script defer src="popup.js"></script>
   <script defer src="tour.js"></script>
 </head>
@@ -89,10 +90,15 @@
       </div>
       <article class="card">
         <h2>Using a Proxmox console?</h2>
-        <p>Click inside noVNC or xterm.js, then press <b>Alt + P</b>. Choose a snippet or type the clipboard.</p>
-        <p>Use one line of printable US keyboard text. Enter and Tab are never sent to a detected console.</p>
+        <p>Click inside noVNC or xterm.js and press <b>Alt + P</b>. Use one line of printable US keyboard text. Enter and Tab are never sent.</p>
       </article>
-      <p>Default shortcuts may differ. Check your browser’s extension shortcuts if a key is unavailable.</p>
+      <aside class="card tip">
+        <div class="row">
+          <b class="eyebrow"><svg aria-hidden="true"><use href="#bolt"/></svg>Quick tip</b>
+          <button id="next-tip">Next tip <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="tip-text" aria-live="polite"></p>
+      </aside>
     </section>
   </main>
   <dialog id="help-menu" aria-labelledby="help-title">

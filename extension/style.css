@@ -189,10 +189,19 @@ li.snippet {
 
 .keys div + div { border-top:1px solid var(--line) }
 .keys { padding-block:4px }
-.keys div { padding:16px 0; font-weight:600; font-size:13px }
+.keys div { padding:9px 0; font-weight:600; font-size:13px }
 kbd { display:inline-block; padding:3px 7px; border-radius:7px; background:var(--tint); box-shadow:0 2px var(--line); color:var(--accent); font:600 12px system-ui }
 article h2 { color:var(--accent) }
-article p,dialog p { font-size:13px }
+#shortcuts article { padding:11px 16px; margin-top:11px }
+#shortcuts p { margin-top:4px; line-height:18px }
+.tip {
+  margin-top:11px; padding:9px 16px 13px; min-height:108px;
+  background:linear-gradient(115deg,var(--tint),var(--surface));
+}
+.tip .eyebrow,.tip svg { color:var(--accent) }
+#next-tip { padding:4px 8px; font-size:13px; color:var(--accent) }
+#next-tip span { font-size:17px; line-height:1 }
+#tip-text { color:var(--ink) }
 dialog { width:322px; border:1px solid var(--line); padding:20px; border-radius:20px; background:var(--surface); color:var(--ink) }
 dialog::backdrop { background:#0a0a2a88 }
 dialog .row { margin-top:18px }

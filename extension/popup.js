@@ -42,9 +42,15 @@ function setTheme(theme) {
   $('themeSwitch').setAttribute('aria-pressed', String(dark));
 }
 
+function showTip() {
+  $('tip-text').textContent = nextTip();
+}
+$('next-tip').onclick = showTip;
+
 const tabs = [...document.querySelectorAll('[data-tab]')];
 function selectTab(id) {
   if (!tabs.some(tab => tab.dataset.tab === id)) id = 'settings';
+  if (id === 'shortcuts') showTip();
   for (const tab of tabs) {
     const selected = tab.dataset.tab === id;
     tab.setAttribute('aria-pressed', String(selected));
