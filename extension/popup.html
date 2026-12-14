@@ -10,7 +10,7 @@
   <script defer src="popup.js"></script>
   <script defer src="tour.js"></script>
 </head>
-<body>
+<body class="popup">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></symbol>
     <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
@@ -21,7 +21,7 @@
     <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></symbol>
   </svg>
   <header>
-    <img src="icon.png" width="34" height="34" alt="">
+    <img src="icon.png" width="40" height="40" alt="">
     <h1>ForcePaste</h1>
     <button id="themeSwitch" class="icon" aria-label="Toggle theme" title="Toggle theme"><svg><use href="#moon"/></svg></button>
     <button id="help-btn" class="icon" aria-label="Help" title="Help"><svg><use href="#help"/></svg></button>
@@ -48,8 +48,8 @@
         <p>Extra time between characters, in milliseconds.</p>
       </div>
       <div class="foot">
-        <span id="save-state">Auto-save on</span>
-        <button id="reset"><svg><use href="#undo"/></svg>Reset speed &amp; delays</button>
+        <span id="save-state" aria-live="polite">Saved</span>
+        <button id="reset" title="Reset speed and delays" aria-label="Reset speed and delays"><svg><use href="#undo"/></svg>Reset</button>
       </div>
     </section>
     <section id="snippets" hidden>

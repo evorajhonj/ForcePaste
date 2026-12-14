@@ -52,7 +52,7 @@ function selectTab(id) {
   }
 }
 
-const bars = [12, 22, 38, 25, 16, 34, 56, 44, 23, 35, 49, 31, 18, 26, 12];
+const bars = [13, 26, 46, 30, 20, 39, 66, 48, 26, 40, 55, 37, 22, 30, 12];
 for (const height of bars) $('wave').append(document.createElement('i'));
 
 function displaySettings(settings) {

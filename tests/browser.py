@@ -15,7 +15,7 @@ def smoke_test(context, screenshots):
 
     popup = context.new_page()
     popup.set_default_timeout(8000)
-    popup.set_viewport_size({"width": 376, "height": 600})
+    popup.set_viewport_size({"width": 390, "height": 600})
     popup.goto(worker.url.rsplit("/", 1)[0] + "/popup.html")
     expect(popup.locator("#speed-display")).to_have_text("70")
 
