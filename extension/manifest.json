@@ -2,7 +2,6 @@
   "manifest_version": 3,
   "name": "ForcePaste - Smart Clipboard Typer",
   "version": "2.2.0",
-  "version_name": "2.2.0 preview",
   "description": "Type clipboard text at adjustable speeds and reuse saved snippets in editable fields.",
   "background": {
     "service_worker": "background.js"

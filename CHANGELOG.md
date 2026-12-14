@@ -1,6 +1,10 @@
 # Changelog
 
-## 2.2.0 preview — not yet in the store
+## 2.2.0 — 2026-12-14
+
+- Redesign the popup in both themes with a responsive speed waveform, color-coded delays and a compact snippet list.
+- Move backup and bulk actions into the Snippets ••• menu. Show only titles in the saved list.
+- Rotate 50 tips in Shortcuts, remembering the tips already shown on each device.
 
 - Preserve the old snippet array and create a local recovery copy before migration.
 - Sync independent revisions with a per-profile switch. Split large entries, preserve concurrent edits and retry pending writes on access.
